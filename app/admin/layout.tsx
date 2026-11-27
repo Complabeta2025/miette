@@ -6,7 +6,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AppShell
       wide
-      title="Miette — Administration"
+      title="Administration"
       nav={[
         { href: "/admin", label: "Tableau de bord" },
         { href: "/admin/tournees", label: "Tournées" },

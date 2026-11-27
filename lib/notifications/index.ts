@@ -19,7 +19,7 @@ export async function sendEmail(msg: EmailMessage): Promise<{ ok: boolean; via: 
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM ?? "Miette <no-reply@example.org>",
+        from: process.env.EMAIL_FROM ?? "Mie claire <no-reply@example.org>",
         to: [msg.to],
         subject: msg.subject,
         text: msg.text,

@@ -25,9 +25,9 @@ export function KgBarChart({
     <div style={{ width: "100%", height }}>
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e7e5e4" vertical={false} />
-          <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: "#44403c" }} />
-          <YAxis tick={{ fontSize: 12, fill: "#44403c" }} unit=" kg" width={64} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#EEEAE4" vertical={false} />
+          <XAxis dataKey={xKey} tick={{ fontSize: 12, fill: "#6F675E" }} />
+          <YAxis tick={{ fontSize: 12, fill: "#6F675E" }} unit=" kg" width={64} />
           <Tooltip formatter={(v) => `${Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg`} />
           {series.length > 1 && <Legend wrapperStyle={{ fontSize: 13 }} />}
           {series.map((s) => (

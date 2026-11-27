@@ -9,19 +9,19 @@ test.beforeAll(async () => {
 
 test("parcours boulangerie : déclarer, modifier, historique, signaler", async ({ page }) => {
   await login(page, EMAIL);
-  await expect(page.getByRole("heading", { name: /Qu'avez-vous à donner/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Qu’avez-vous à donner/ })).toBeAttached();
 
-  // Déclaration en 2 clics : catégorie (quantité habituelle pré-remplie) puis envoi
-  await page.getByRole("button", { name: /Pain/ }).first().click();
+  // Carrousel : on ajuste la quantité de pain (ce qui l'ajoute) puis on envoie
   await page.getByRole("button", { name: "Plus de Pain" }).click();
-  await page.getByRole("button", { name: "Envoyer ma déclaration" }).click();
+  await expect(page.getByRole("button", { name: "Ajouté" })).toBeVisible();
+  await page.getByRole("button", { name: /Envoyer ma déclaration/ }).click();
   await expect(page.getByText("Déclaration du jour envoyée")).toBeVisible();
-  await expect(page.getByText(/Pain :/)).toBeVisible();
+  await expect(page.getByText(/Pain\s:/)).toBeVisible();
 
   // Modification : rien à déclarer
   await page.getByRole("button", { name: "Modifier ma déclaration" }).click();
-  await page.getByRole("button", { name: "Rien à déclarer aujourd'hui" }).click();
-  await expect(page.getByText("Rien à collecter aujourd'hui.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Rien à déclarer aujourd’hui" }).click();
+  await expect(page.getByText("Rien à collecter aujourd’hui.", { exact: true })).toBeVisible();
 
   // Historique
   await page.getByRole("link", { name: "Historique" }).click();
@@ -42,4 +42,5 @@ test("après l'heure limite, la déclaration est verrouillée", async ({ page })
   await db.bakery.update({ where: { id: u.bakeryId! }, data: { declarationCutoff: "00:00" } });
   await login(page, "canal@miette.test");
   await expect(page.getByText(/heure limite de déclaration \(00:00\) est passée/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Envoyer ma déclaration/ })).toHaveCount(0);
 });

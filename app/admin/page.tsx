@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Tableau de bord" };
 
 const PERIODS = [7, 30, 90];
-const CAT_COLORS = { PAIN: "#9a5512", VIENNOISERIE: "#d6a76a", PATISSERIE: "#c2410c", AUTRE: "#78716c" };
+const CAT_COLORS = { PAIN: "#1E1A16", VIENNOISERIE: "#C8662E", PATISSERIE: "#E9B26B", AUTRE: "#C5BDB2" };
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ jours?: string }> }) {
   const sp = await searchParams;
@@ -39,7 +39,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
               key={p}
               href={`/admin?jours=${p}`}
               aria-current={p === period ? "page" : undefined}
-              className={cn("rounded-lg px-3 py-2 text-sm font-semibold", p === period ? "bg-stone-900 text-white" : "bg-white text-stone-900 border border-stone-300")}
+              className={cn("rounded-full px-4 py-2 text-sm font-semibold transition-colors", p === period ? "bg-ink text-white" : "border border-stone-300 bg-white text-ink hover:border-ink")}
             >
               {p} jours
             </Link>
@@ -58,12 +58,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       {(openIssues > 0 || unassigned > 0) && (
         <div className="flex flex-wrap gap-2">
           {openIssues > 0 && (
-            <Link href="/admin/signalements" className="rounded-xl border-2 border-amber-400 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+            <Link href="/admin/signalements" className="rounded-full bg-chip px-4 py-2 text-sm font-semibold text-chip-ink">
               {openIssues} signalement{openIssues > 1 ? "s" : ""} ouvert{openIssues > 1 ? "s" : ""} →
             </Link>
           )}
           {unassigned > 0 && (
-            <Link href="/admin/affectation" className="rounded-xl border-2 border-blue-300 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-950">
+            <Link href="/admin/affectation" className="rounded-full bg-stone-100 px-4 py-2 text-sm font-semibold text-ink">
               {formatKg(unassigned)} sans destination → affecter
             </Link>
           )}

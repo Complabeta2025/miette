@@ -1,4 +1,4 @@
-# Miette — collecte mutualisée des invendus de boulangerie
+# Mie claire — collecte mutualisée des invendus de boulangerie
 
 MVP d'une application web pour organiser la **collecte quotidienne des invendus** de quelques boulangeries pilotes (Paris 11e et arrondissements voisins), afin de les donner, de les transformer (chapelure, croûtons, bière…) ou de les valoriser en méthanisation.
 
@@ -7,7 +7,7 @@ MVP d'une application web pour organiser la **collecte quotidienne des invendus*
 - **Admin** : gère les boulangeries, les collecteurs et les destinations, affecte les collectes, suit les indicateurs, exporte le CSV et génère les récapitulatifs PDF mensuels.
 
 > ⚠️ **Avertissement réglementaire**
-> Miette **aide à la traçabilité**, mais **ne remplace pas les obligations sanitaires** des boulangeries, du collecteur et des destinataires : plan de maîtrise sanitaire / HACCP, règles d'hygiène du transport de denrées, contrôles de la DDPP, règles propres au don alimentaire. La case « contrôle visuel » et le relevé de température sont des aides simplifiées, pas une procédure HACCP complète. Le récapitulatif PDF est un **document informatif, non fiscal** : ce n'est pas un reçu fiscal de don.
+> Mie claire **aide à la traçabilité**, mais **ne remplace pas les obligations sanitaires** des boulangeries, du collecteur et des destinataires : plan de maîtrise sanitaire / HACCP, règles d'hygiène du transport de denrées, contrôles de la DDPP, règles propres au don alimentaire. La case « contrôle visuel » et le relevé de température sont des aides simplifiées, pas une procédure HACCP complète. Le récapitulatif PDF est un **document informatif, non fiscal** : ce n'est pas un reçu fiscal de don.
 
 ---
 
@@ -204,6 +204,13 @@ Les distances viennent d'OSRM si `OSRM_URL` est défini, sinon du calcul haversi
 | MapLibre ou Leaflet | **Leaflet** + tuiles OpenStreetMap | Le plus simple pour un MVP |
 | — | `@react-pdf/renderer` pour les PDF | Génération côté serveur sans navigateur headless |
 | — | Next.js **15.5** et Prisma **6** | Dernières versions stables et éprouvées de leurs branches (Next 16 et Prisma 7 changent la configuration en profondeur) |
+
+## Design
+
+- Interface claire et aérée : fond blanc, une seule police (Inter, hébergée localement, sans appel à Google), une touche de couleur croûte et un jaune beurre pour les quantités.
+- Écran « Ce soir » du boulanger : carrousel d'assiettes (rotation lente, transitions douces entre catégories, titres qui glissent sous un masque, chiffre qui défile). Les animations sont désactivées automatiquement si l'appareil demande à réduire les mouvements.
+- Visuels produits dans `public/images/produits/` (pain, viennoiseries, pâtisseries, autre) : série homogène créée pour le projet (même assiette, même angle, même lumière, fond transparent). Ils peuvent être remplacés par des photos réelles des boulangeries partenaires en gardant le même cadrage (assiette centrée, vue de dessus, PNG/WebP transparent, carré).
+- Le nom du produit est centralisé dans `lib/brand.ts`.
 
 ## RGPD et données personnelles
 

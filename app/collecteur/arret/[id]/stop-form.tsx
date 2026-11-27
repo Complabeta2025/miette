@@ -80,24 +80,24 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
           role="radio"
           aria-checked={mode === "COLLECTE"}
           onClick={() => setMode("COLLECTE")}
-          className={cn("flex h-20 items-center justify-center gap-2 rounded-2xl border-4 text-lg font-bold", mode === "COLLECTE" ? "border-green-700 bg-green-50 text-green-900" : "border-stone-200 bg-white")}
+          className={cn("flex h-16 items-center justify-center gap-2 rounded-2xl border text-base font-semibold transition-colors duration-300", mode === "COLLECTE" ? "border-ok bg-[#e8f1e5] text-[#2f5529]" : "border-stone-300 bg-white text-ink")}
         >
-          <Check className="h-6 w-6" aria-hidden /> Collecté
+          <Check className="h-5 w-5" aria-hidden /> Collecté
         </button>
         <button
           type="button"
           role="radio"
           aria-checked={mode === "ABSENT"}
           onClick={() => setMode("ABSENT")}
-          className={cn("flex h-20 items-center justify-center gap-2 rounded-2xl border-4 text-lg font-bold", mode === "ABSENT" ? "border-amber-600 bg-amber-50 text-amber-950" : "border-stone-200 bg-white")}
+          className={cn("flex h-16 items-center justify-center gap-2 rounded-2xl border text-base font-semibold transition-colors duration-300", mode === "ABSENT" ? "border-chip-ink bg-chip text-chip-ink" : "border-stone-300 bg-white text-ink")}
         >
-          <X className="h-6 w-6" aria-hidden /> Rien / fermé
+          <X className="h-5 w-5" aria-hidden /> Rien / fermé
         </button>
       </div>
 
       {mode === "COLLECTE" && (
-        <fieldset className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3">
-          <legend className="px-1 font-bold">Poids réels (kg)</legend>
+        <fieldset className="space-y-3 rounded-2xl border border-line bg-white p-4">
+          <legend className="px-1 text-sm font-semibold">Poids réels (kg)</legend>
           {cats.map((c) => (
             <div key={c} className="flex items-center gap-3">
               <Label htmlFor={`w-${c}`} className="mb-0 w-32 shrink-0 text-base">
@@ -110,7 +110,7 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
                 placeholder="0,0"
                 value={weights[c]}
                 onChange={(e) => setWeights({ ...weights, [c]: e.target.value })}
-                className="text-xl font-bold"
+                className="text-xl font-extrabold tracking-tight"
               />
             </div>
           ))}
@@ -127,8 +127,8 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
       )}
 
       {mode === "COLLECTE" && (
-        <fieldset className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3">
-          <legend className="px-1 font-bold">Traçabilité (HACCP simplifié)</legend>
+        <fieldset className="space-y-3 rounded-2xl border border-line bg-white p-4">
+          <legend className="px-1 text-sm font-semibold">Traçabilité (HACCP simplifié)</legend>
           <div>
             <Label htmlFor="temp">Température de transport (°C)</Label>
             <Input id="temp" inputMode="decimal" placeholder="ex. 15" value={temp} onChange={(e) => setTemp(e.target.value)} />
@@ -154,7 +154,7 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
             <Label htmlFor="notes">Note (facultatif)</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={mode === "ABSENT" ? "Ex. : boutique fermée, rien à donner…" : ""} />
           </div>
-          <label className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-400 bg-white font-semibold focus-within:outline focus-within:outline-3 focus-within:outline-blue-700">
+          <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 bg-white text-sm font-medium text-soft hover:text-ink focus-within:outline focus-within:outline-2 focus-within:outline-ink">
             <Camera className="h-5 w-5" aria-hidden />
             {photo ? `Photo : ${photo.name}` : "Ajouter une photo (facultatif)"}
             <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />

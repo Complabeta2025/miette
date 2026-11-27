@@ -1,31 +1,42 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ROLE_HOME } from "@/lib/auth-rules";
+import { BRAND } from "@/lib/brand";
+import { PRODUCT_VISUALS } from "@/lib/products";
 import { LoginForm } from "./login-form";
+import { Logo } from "@/components/brand/logo";
+import { PlateCarousel } from "@/components/brand/plate-carousel";
 import { ClearPageCache } from "@/components/pwa";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata = { title: "Connexion" };
+
+const SLIDES = [
+  { image: PRODUCT_VISUALS.PAIN.image, bold: "Pain", light: "de la veille" },
+  { image: PRODUCT_VISUALS.VIENNOISERIE.image, bold: "Croissants", light: "du matin" },
+  { image: PRODUCT_VISUALS.PATISSERIE.image, bold: "Tartes", light: "du jour" },
+  { image: PRODUCT_VISUALS.AUTRE.image, bold: "Quiches", light: "et sandwichs" },
+];
 
 export default async function LoginPage() {
   const session = await auth();
   if (session?.user) redirect(ROLE_HOME[session.user.role]);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-4">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-6 pb-10 pt-6">
       <ClearPageCache />
-      <div className="mb-6 text-center">
-        <p className="text-4xl" aria-hidden>🥖</p>
-        <h1 className="text-3xl font-extrabold text-brand-700">Miette</h1>
-        <p className="text-stone-700">Collecte mutualisée des invendus de boulangerie</p>
+      <Logo />
+      <div className="relative mt-10">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">{BRAND.tagline}</p>
+        <PlateCarousel slides={SLIDES} className="mt-2 h-[240px]" />
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Connexion</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <LoginForm />
-        </CardContent>
-      </Card>
+      <h1 className="mt-8 text-[28px] font-light leading-[1.15] text-ink">
+        Bonjour,
+        <br />
+        <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
+      </h1>
+      <p className="mb-8 mt-3 text-sm leading-relaxed text-soft">
+        Déclarez vos invendus du soir en quelques secondes. Ils trouveront une seconde vie.
+      </p>
+      <LoginForm />
     </main>
   );
 }

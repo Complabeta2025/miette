@@ -7,7 +7,7 @@ import { formatDayShort, TZ } from "@/lib/domain/time";
 // Pas de césure automatique des mots
 Font.registerHyphenationCallback((word) => [word]);
 
-const brand = "#7a420f";
+const brand = "#1E1A16";
 const s = StyleSheet.create({
   page: { padding: 36, fontSize: 10, fontFamily: "Helvetica", color: "#1c1917" },
   header: { flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: brand, paddingBottom: 8, marginBottom: 14 },
@@ -29,11 +29,11 @@ const kg = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 
 export function MonthlyReportPdf({ r, generatedAt }: { r: MonthlyReport; generatedAt: Date }) {
   const cols = [48, 52, 135, 168, 50, 70];
   return (
-    <Document title={`Récapitulatif ${monthLabel(r.month)} — ${r.bakery.name}`} author="Miette" language="fr">
+    <Document title={`Récapitulatif ${monthLabel(r.month)} — ${r.bakery.name}`} author="Mie claire" language="fr">
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           <View>
-            <Text style={s.brand}>Miette</Text>
+            <Text style={s.brand}>mie claire</Text>
             <Text style={s.muted}>Collecte mutualisée des invendus de boulangerie</Text>
           </View>
           <View style={{ alignItems: "flex-end" }}>
@@ -86,13 +86,13 @@ export function MonthlyReportPdf({ r, generatedAt }: { r: MonthlyReport; generat
         <View style={s.disclaimer} wrap={false}>
           <Text style={{ fontFamily: "Helvetica-Bold" }}>Document informatif, non fiscal.</Text>
           <Text>
-            Ce récapitulatif atteste des enlèvements d&apos;invendus réalisés par Miette auprès de l&apos;établissement, à titre de justificatif
+            Ce récapitulatif atteste des enlèvements d&apos;invendus réalisés par Mie claire auprès de l&apos;établissement, à titre de justificatif
             anti-gaspillage. Il ne constitue pas un reçu fiscal. Les poids sont ceux pesés lors de l&apos;enlèvement. Le CO2e évité est une
             estimation ({r.co2Factor.toLocaleString("fr-FR")} kg CO2e par kg détourné du gaspillage).
           </Text>
         </View>
 
-        <Text style={s.footer} render={({ pageNumber, totalPages }) => `Miette — ${r.bakery.name} — ${monthLabel(r.month)} — page ${pageNumber}/${totalPages}`} fixed />
+        <Text style={s.footer} render={({ pageNumber, totalPages }) => `Mie claire — ${r.bakery.name} — ${monthLabel(r.month)} — page ${pageNumber}/${totalPages}`} fixed />
       </Page>
     </Document>
   );

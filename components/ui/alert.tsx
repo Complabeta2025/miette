@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const styles = {
-  info: "border-blue-300 bg-blue-50 text-blue-950",
-  warning: "border-amber-400 bg-amber-50 text-amber-950",
-  danger: "border-red-400 bg-red-50 text-red-950",
-  success: "border-green-400 bg-green-50 text-green-950",
+  info: "bg-stone-100 text-ink",
+  warning: "bg-chip text-chip-ink",
+  danger: "bg-[#f8e4da] text-[#7a3412]",
+  success: "bg-[#e8f1e5] text-[#2f5529]",
 };
 
 export function Alert({
@@ -16,7 +16,7 @@ export function Alert({
   return (
     <div
       role={variant === "danger" || variant === "warning" ? "alert" : "status"}
-      className={cn("rounded-xl border-2 p-3 text-sm font-medium", styles[variant], className)}
+      className={cn("rounded-2xl px-4 py-3 text-sm font-medium", styles[variant], className)}
       {...p}
     />
   );

@@ -31,7 +31,7 @@ const rand = mulberry32(20261127);
 const between = (a: number, b: number) => a + rand() * (b - a);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const DEPOT = { name: "Local Miette", address: "Rue Saint-Maur, 75011 Paris", lat: 48.8612, lng: 2.3797 };
+const DEPOT = { name: "Local Mie claire", address: "Rue Saint-Maur, 75011 Paris", lat: 48.8612, lng: 2.3797 };
 
 const BAKERIES = [
   { key: "roquette", name: "Au Fournil de la Roquette", address: "52 rue de la Roquette", postalCode: "75011", lat: 48.8556, lng: 2.3741, contactName: "Claire M.", base: 12, closedDays: [3] },
@@ -110,7 +110,7 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const admin = await prisma.user.create({
-    data: { email: "admin@miette.test", name: "Admin Miette", role: "ADMIN", passwordHash },
+    data: { email: "admin@miette.test", name: "Admin Mie claire", role: "ADMIN", passwordHash },
   });
   const collectorUser = await prisma.user.create({
     data: { email: "collecteur@miette.test", name: "Léo (collecteur)", role: "COLLECTOR", passwordHash },

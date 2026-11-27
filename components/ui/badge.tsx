@@ -2,14 +2,14 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-const badgeVariants = cva("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", {
+const badgeVariants = cva("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", {
   variants: {
     variant: {
-      default: "bg-stone-200 text-stone-900",
-      success: "bg-green-100 text-green-900",
-      warning: "bg-amber-100 text-amber-900",
-      danger: "bg-red-100 text-red-900",
-      info: "bg-blue-100 text-blue-900",
+      default: "bg-stone-100 text-soft",
+      success: "bg-[#e8f1e5] text-[#3f6b39]",
+      warning: "bg-chip text-chip-ink",
+      danger: "bg-[#f8e4da] text-[#9b4419]",
+      info: "bg-stone-900 text-white",
     },
   },
   defaultVariants: { variant: "default" },

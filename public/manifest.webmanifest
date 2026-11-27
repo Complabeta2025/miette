@@ -1,14 +1,14 @@
 {
-  "name": "Miette — collecte des invendus",
-  "short_name": "Miette",
+  "name": "Mie claire — collecte des invendus",
+  "short_name": "Mie claire",
   "description": "Collecte mutualisée des invendus de boulangerie",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#faf8f5",
-  "theme_color": "#9a5512",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

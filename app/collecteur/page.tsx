@@ -15,7 +15,7 @@ import { PendingBadge } from "@/components/collector/pending-badge";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tournée du jour" };
 
-const statusVariant = { A_FAIRE: "info", COLLECTE: "success", ABSENT: "warning", ANNULE: "default" } as const;
+const statusVariant = { A_FAIRE: "default", COLLECTE: "success", ABSENT: "warning", ANNULE: "default" } as const;
 
 export default async function CollectorHome() {
   const user = await requireCollector();
@@ -99,7 +99,7 @@ export default async function CollectorHome() {
                       </span>
                     </div>
                     <p className="text-sm text-stone-700">
-                      {s.bakery.address}, {s.bakery.postalCode} · {s.bakery.pickupWindowStart}–{s.bakery.pickupWindowEnd}
+                      {s.bakery.address}, {s.bakery.postalCode} · <span className="whitespace-nowrap">{s.bakery.pickupWindowStart}–{s.bakery.pickupWindowEnd}</span>
                     </p>
                     <p className="text-sm font-semibold">
                       Estimé : {formatKg(s.estimatedKg)}

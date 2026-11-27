@@ -44,8 +44,8 @@ export default async function HistoryPage() {
             data={h.weekly.map((w) => ({ semaine: formatDayShort(w.week), declared: w.declared, collected: w.collected }))}
             xKey="semaine"
             series={[
-              { key: "declared", label: "Déclaré (estimé)", color: "#d6a76a" },
-              { key: "collected", label: "Collecté (pesé)", color: "#7a420f" },
+              { key: "declared", label: "Déclaré (estimé)", color: "#E9B26B" },
+              { key: "collected", label: "Collecté (pesé)", color: "#1E1A16" },
             ]}
           />
           <p className="mt-1 text-xs text-stone-600">Semaines commençant le lundi indiqué.</p>

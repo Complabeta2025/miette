@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/pwa";
 
 export const metadata: Metadata = {
-  title: { default: "Miette — collecte des invendus", template: "%s · Miette" },
+  title: { default: "Mie claire — collecte des invendus", template: "%s · Mie claire" },
   description: "Collecte mutualisée des invendus de boulangerie",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Miette", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Mie claire", statusBarStyle: "default" },
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#9a5512",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
 };

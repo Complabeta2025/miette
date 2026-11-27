@@ -2,25 +2,25 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-/** Bouton façon shadcn/ui, avec de grandes tailles pour un usage en fin de journée */
+/** Boutons arrondis, légers ; grandes tailles pour l'usage en boutique */
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 select-none",
+  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[transform,background-color,border-color,color] duration-300 ease-[var(--ease-soft)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 select-none",
   {
     variants: {
       variant: {
-        default: "bg-brand-600 text-white hover:bg-brand-700",
-        secondary: "bg-stone-200 text-stone-900 hover:bg-stone-300",
-        outline: "border-2 border-stone-300 bg-white text-stone-900 hover:bg-stone-50",
-        ghost: "text-stone-800 hover:bg-stone-100",
-        success: "bg-green-700 text-white hover:bg-green-800",
-        danger: "bg-red-700 text-white hover:bg-red-800",
+        default: "bg-ink text-white hover:bg-stone-800",
+        secondary: "bg-stone-100 text-ink hover:bg-stone-200",
+        outline: "border border-stone-300 bg-white text-ink hover:border-ink",
+        ghost: "text-soft hover:bg-stone-100 hover:text-ink",
+        success: "bg-ok text-white hover:bg-[#4b7845]",
+        danger: "bg-accent text-white hover:bg-[#ad5524]",
       },
       size: {
-        sm: "h-9 px-3 text-sm",
-        md: "h-11 px-4 text-base",
-        lg: "h-14 px-6 text-lg",
-        xl: "h-20 px-6 text-xl",
-        icon: "h-11 w-11",
+        sm: "h-9 px-4 text-sm",
+        md: "h-11 px-5 text-sm",
+        lg: "h-13 px-6 text-base",
+        xl: "h-14 px-7 text-base",
+        icon: "h-10 w-10",
       },
     },
     defaultVariants: { variant: "default", size: "md" },

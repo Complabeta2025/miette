@@ -1,5 +1,5 @@
 /*
- * Service worker Miette — mode hors ligne tolérant pour le collecteur.
+ * Service worker Mie claire — mode hors ligne tolérant pour le collecteur.
  * - Fichiers statiques Next (/_next/static) : cache d'abord (immuables)
  * - Pages de l'espace collecteur : réseau d'abord, repli sur le cache
  * - Tuiles OpenStreetMap déjà vues : cache d'abord (taille limitée)

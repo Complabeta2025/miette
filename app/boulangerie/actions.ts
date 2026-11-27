@@ -58,7 +58,7 @@ export async function reportIssue(_prev: ActionResult | null, fd: FormData): Pro
     admins.map((a) =>
       sendEmail({
         to: a.email,
-        subject: `[Miette] Signalement — ${bakery.name} : ${ISSUE_TYPE_LABELS[issue.type]}`,
+        subject: `[Mie claire] Signalement — ${bakery.name} : ${ISSUE_TYPE_LABELS[issue.type]}`,
         text: `${bakery.name} signale : ${ISSUE_TYPE_LABELS[issue.type]}\n\n${issue.message}\n\n${appUrl("/admin/signalements")}`,
       }),
     ),

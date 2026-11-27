@@ -36,14 +36,19 @@ export default async function BakeryTonight() {
   const closedToday = bakery.closedDays.includes(parisWeekday());
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-semibold first-letter:uppercase text-stone-700">{formatDayLong(day)}</p>
+    <div className="space-y-6">
       {closedToday && !current && (
         <Alert variant="info">Votre boutique est indiquée fermée aujourd&apos;hui. Vous pouvez quand même déclarer si besoin.</Alert>
       )}
-      <DeclarationForm cutoff={bakery.declarationCutoff} locked={locked} usual={usual} current={current} />
-      <p className="text-center text-sm text-stone-700">
-        Passage prévu entre {bakery.pickupWindowStart} et {bakery.pickupWindowEnd}
+      <DeclarationForm
+        weekdayLabel={formatDayLong(day)}
+        cutoff={bakery.declarationCutoff}
+        locked={locked}
+        usual={usual}
+        current={current}
+      />
+      <p className="text-center text-xs text-mute">
+        Passage du collecteur entre {bakery.pickupWindowStart.replace(":", "\u00a0h\u00a0")} et {bakery.pickupWindowEnd.replace(":", "\u00a0h\u00a0")}
       </p>
       {stop && (
         <Alert variant={stop.status === "COLLECTE" ? "success" : "info"}>

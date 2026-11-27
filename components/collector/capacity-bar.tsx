@@ -12,8 +12,8 @@ export function CapacityBar({ kg, capacity, label = "Charge estimée" }: { kg: n
           {formatKg(kg)} / {formatKg(capacity)}
         </span>
       </div>
-      <div className="mt-1 h-3 w-full overflow-hidden rounded-full bg-stone-200" role="meter" aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={kg} aria-label={label}>
-        <div className={`h-full ${over ? "bg-red-600" : pct > 85 ? "bg-amber-500" : "bg-green-600"}`} style={{ width: `${pct}%` }} />
+      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone-100" role="meter" aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={kg} aria-label={label}>
+        <div className={`h-full rounded-full transition-[width] duration-700 ${over ? "bg-[#b4441f]" : pct > 85 ? "bg-accent" : "bg-ok"}`} style={{ width: `${pct}%` }} />
       </div>
       {over && (
         <Alert variant="danger" className="mt-2">
