@@ -13,12 +13,15 @@ export function AppShell({
   subtitle,
   nav,
   wide = false,
+  plainLinks = false,
   children,
 }: {
   title: string;
   subtitle?: string;
   nav: NavItem[];
   wide?: boolean;
+  /** Liens HTML classiques (navigation complète) : nécessaire pour le mode hors ligne */
+  plainLinks?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -44,11 +47,17 @@ export function AppShell({
           </form>
         </div>
         <nav aria-label="Navigation principale" className={`mx-auto flex gap-1 overflow-x-auto px-2 pb-1 ${wide ? "max-w-7xl" : "max-w-2xl"}`}>
-          {nav.map((n) => (
-            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold hover:bg-brand-700">
-              {n.label}
-            </Link>
-          ))}
+          {nav.map((n) =>
+            plainLinks ? (
+              <a key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold hover:bg-brand-700">
+                {n.label}
+              </a>
+            ) : (
+              <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold hover:bg-brand-700">
+                {n.label}
+              </Link>
+            ),
+          )}
         </nav>
       </header>
       <main id="contenu" className={`mx-auto px-4 py-4 ${wide ? "max-w-7xl" : "max-w-2xl"}`}>

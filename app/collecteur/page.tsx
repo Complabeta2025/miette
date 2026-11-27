@@ -1,3 +1,114 @@
-export default function Page() {
-  return <h1 className="text-2xl font-bold">Espace collecteur</h1>;
+import { requireCollector } from "@/lib/session";
+import { collectorTodayRoute } from "@/lib/services/collector";
+import { ensureTodayRoutes } from "@/lib/services/routes";
+import { formatDayLong, parisDay } from "@/lib/domain/time";
+import { formatKg } from "@/lib/domain/conversion";
+import { ROUTE_STATUS_LABELS, STOP_STATUS_LABELS, TRANSPORT_LABELS } from "@/lib/domain/types";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { CapacityBar } from "@/components/collector/capacity-bar";
+import { NavLinks } from "@/components/collector/nav-links";
+import { buttonVariants } from "@/components/ui/button";
+import { OfflinePrefetch } from "@/components/collector/offline-prefetch";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Tournée du jour" };
+
+const statusVariant = { A_FAIRE: "info", COLLECTE: "success", ABSENT: "warning", ANNULE: "default" } as const;
+
+export default async function CollectorHome() {
+  const user = await requireCollector();
+  await ensureTodayRoutes();
+  const day = parisDay();
+  const route = await collectorTodayRoute(user.collectorId, day);
+
+  if (!route) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm font-semibold capitalize text-stone-700">{formatDayLong(day)}</p>
+        <Card>
+          <CardContent className="pt-4">
+            <p className="text-lg font-bold">Pas encore de tournée aujourd&apos;hui</p>
+            <p className="text-stone-700">La tournée est créée automatiquement après l&apos;heure limite de déclaration, ou par l&apos;admin.</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const done = route.stops.filter((s) => s.status !== "A_FAIRE").length;
+  const collectedKg = route.stops.flatMap((s) => s.collections).reduce((a, c) => a + c.actualWeightKg, 0);
+  const mode = route.collector.transportMode === "VELO_CARGO" ? "bicycling" : "driving";
+  const next = route.stops.find((s) => s.status === "A_FAIRE");
+
+  return (
+    <div className="space-y-4">
+      <OfflinePrefetch urls={["/collecteur/carte", ...route.stops.map((s) => `/collecteur/arret/${s.id}`)]} />
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-semibold capitalize text-stone-700">{formatDayLong(day)}</p>
+        <Badge variant={route.status === "TERMINEE" ? "success" : route.status === "EN_COURS" ? "info" : "default"}>
+          {ROUTE_STATUS_LABELS[route.status]}
+        </Badge>
+      </div>
+
+      <Card>
+        <CardContent className="space-y-3 pt-4">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div>
+              <p className="text-2xl font-extrabold">{done}/{route.stops.length}</p>
+              <p className="text-xs text-stone-700">arrêts faits</p>
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold">{route.distanceKm.toLocaleString("fr-FR")} km</p>
+              <p className="text-xs text-stone-700">{TRANSPORT_LABELS[route.collector.transportMode]}</p>
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold">{formatKg(Math.round(collectedKg * 10) / 10)}</p>
+              <p className="text-xs text-stone-700">pesés</p>
+            </div>
+          </div>
+          <CapacityBar kg={route.estimatedKg} capacity={route.collector.capacityKg} />
+        </CardContent>
+      </Card>
+
+      {next && (
+        <a href={`/collecteur/arret/${next.id}`} className={buttonVariants({ size: "xl", className: "w-full" })}>
+          Arrêt suivant : {next.bakery.name}
+        </a>
+      )}
+
+      <ol className="space-y-3" aria-label="Arrêts dans l'ordre de la tournée">
+        {route.stops.map((s) => (
+          <li key={s.id}>
+            <Card className={s.status === "A_FAIRE" ? "" : "opacity-80"}>
+              <CardContent className="pt-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-lg font-extrabold text-white" aria-hidden>
+                    {s.order}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <a href={`/collecteur/arret/${s.id}`} className="text-lg font-bold underline-offset-2 hover:underline">
+                        <span className="sr-only">Arrêt {s.order} : </span>
+                        {s.bakery.name}
+                      </a>
+                      <Badge variant={statusVariant[s.status]}>{STOP_STATUS_LABELS[s.status]}</Badge>
+                    </div>
+                    <p className="text-sm text-stone-700">
+                      {s.bakery.address}, {s.bakery.postalCode} · {s.bakery.pickupWindowStart}–{s.bakery.pickupWindowEnd}
+                    </p>
+                    <p className="text-sm font-semibold">
+                      Estimé : {formatKg(s.estimatedKg)}
+                      {s.status === "COLLECTE" && ` · Pesé : ${formatKg(Math.round(s.collections.reduce((a, c) => a + c.actualWeightKg, 0) * 10) / 10)}`}
+                    </p>
+                    <NavLinks lat={s.bakery.lat} lng={s.bakery.lng} mode={mode} className="mt-2" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
