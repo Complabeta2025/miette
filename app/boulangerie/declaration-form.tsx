@@ -94,10 +94,14 @@ export function DeclarationForm({ cutoff, locked, usual, current }: DeclarationF
           : { nothing: false, items: selected.map((c) => ({ category: c, ...items[c]! })) },
       ),
     );
-    startTransition(async () => {
+    // La compression (asynchrone) se fait AVANT la transition : après un `await`,
+    // React perd le contexte de transition et signale une erreur.
+    void (async () => {
       if (!nothing && photo) fd.set("photo", await compressImage(photo));
-      action(fd);
-    });
+      startTransition(() => {
+        action(fd);
+      });
+    })();
   }
 
   const header = (
