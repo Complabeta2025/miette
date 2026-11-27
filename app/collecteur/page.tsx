@@ -10,6 +10,7 @@ import { CapacityBar } from "@/components/collector/capacity-bar";
 import { NavLinks } from "@/components/collector/nav-links";
 import { buttonVariants } from "@/components/ui/button";
 import { OfflinePrefetch } from "@/components/collector/offline-prefetch";
+import { PendingBadge } from "@/components/collector/pending-badge";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tournée du jour" };
@@ -92,7 +93,10 @@ export default async function CollectorHome() {
                         <span className="sr-only">Arrêt {s.order} : </span>
                         {s.bakery.name}
                       </a>
-                      <Badge variant={statusVariant[s.status]}>{STOP_STATUS_LABELS[s.status]}</Badge>
+                      <span className="text-right">
+                        <Badge variant={statusVariant[s.status]}>{STOP_STATUS_LABELS[s.status]}</Badge>
+                        <PendingBadge stopId={s.id} />
+                      </span>
                     </div>
                     <p className="text-sm text-stone-700">
                       {s.bakery.address}, {s.bakery.postalCode} · {s.bakery.pickupWindowStart}–{s.bakery.pickupWindowEnd}
