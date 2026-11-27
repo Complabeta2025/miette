@@ -1,0 +1,21 @@
+import { AppShell } from "@/components/app-shell";
+import { requireBakery } from "@/lib/session";
+import { prisma } from "@/lib/db";
+
+export default async function BakeryLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireBakery();
+  const bakery = await prisma.bakery.findUnique({ where: { id: user.bakeryId }, select: { name: true } });
+  return (
+    <AppShell
+      title={bakery?.name ?? "Ma boulangerie"}
+      subtitle={user.name ?? undefined}
+      nav={[
+        { href: "/boulangerie", label: "Ce soir" },
+        { href: "/boulangerie/historique", label: "Historique" },
+        { href: "/boulangerie/signaler", label: "Signaler un problème" },
+      ]}
+    >
+      {children}
+    </AppShell>
+  );
+}

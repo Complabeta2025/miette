@@ -1,0 +1,34 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Les tests e2e tournent sur une base dédiée (miette_test par défaut), réinitialisée
+ * par le seed avant chaque exécution, pour ne pas toucher aux données de démo.
+ */
+const E2E_DB =
+  process.env.E2E_DATABASE_URL ?? "postgresql://miette:miette@localhost:5432/miette_test?schema=public";
+const PORT = 3100;
+
+process.env.DATABASE_URL = E2E_DB;
+
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
+  globalSetup: "./e2e/global-setup.ts",
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    locale: "fr-FR",
+    timezoneId: "Europe/Paris",
+    trace: "off",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
+  webServer: {
+    command: `pnpm exec next start -p ${PORT}`,
+    url: `http://localhost:${PORT}/connexion`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: { DATABASE_URL: E2E_DB, AUTH_URL: `http://localhost:${PORT}` },
+  },
+});
