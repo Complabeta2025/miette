@@ -95,6 +95,8 @@ model Bakery {
   declarationCutoff String              @default("17:00")
   /// Jours de fermeture : 0 = dimanche … 6 = samedi
   closedDays        Int[]               @default([])
+  /// Production quotidienne moyenne estimée (kg), optionnelle : sert au calcul du taux d'invendus
+  avgDailyProductionKg Float?
   active            Boolean             @default(true)
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt

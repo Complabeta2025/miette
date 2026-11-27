@@ -1,0 +1,78 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/db";
+import { appendAudit } from "@/lib/audit";
+import { requireBakery } from "@/lib/session";
+import { declarationSchema, issueSchema, productionSchema } from "@/lib/validation/declaration";
+import { DeclarationError, saveDeclaration } from "@/lib/services/declarations";
+import { savePhoto, UploadError } from "@/lib/storage";
+import { dayToDate, parisDay } from "@/lib/domain/time";
+import { ISSUE_TYPE_LABELS } from "@/lib/domain/types";
+import { appUrl, sendEmail } from "@/lib/notifications";
+
+export interface ActionResult {
+  ok: boolean;
+  message: string;
+}
+
+export async function submitDeclaration(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await requireBakery();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(fd.get("payload") ?? ""));
+  } catch {
+    return { ok: false, message: "Données invalides." };
+  }
+  const parsed = declarationSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Données invalides." };
+  try {
+    const photo = fd.get("photo");
+    const photoUrl = parsed.data.nothing ? null : await savePhoto(photo instanceof File ? photo : null);
+    await saveDeclaration({ bakeryId: user.bakeryId, userId: user.id, input: parsed.data, photoUrl });
+  } catch (e) {
+    if (e instanceof DeclarationError || e instanceof UploadError) return { ok: false, message: e.message };
+    throw e;
+  }
+  revalidatePath("/boulangerie");
+  return {
+    ok: true,
+    message: parsed.data.nothing ? "C'est noté : rien à collecter aujourd'hui. Merci !" : "Déclaration envoyée. Merci !",
+  };
+}
+
+export async function reportIssue(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await requireBakery();
+  const parsed = issueSchema.safeParse({ type: fd.get("type"), message: fd.get("message") });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Données invalides." };
+  const bakery = await prisma.bakery.findUniqueOrThrow({ where: { id: user.bakeryId } });
+  const issue = await prisma.$transaction(async (tx) => {
+    const i = await tx.issue.create({
+      data: { bakeryId: user.bakeryId, date: dayToDate(parisDay()), type: parsed.data.type, message: parsed.data.message },
+    });
+    await appendAudit(tx, { actorId: user.id, action: "SIGNALEMENT", entity: "Issue", entityId: i.id, payload: { type: i.type } });
+    return i;
+  });
+  const admins = await prisma.user.findMany({ where: { role: "ADMIN", active: true }, select: { email: true } });
+  await Promise.all(
+    admins.map((a) =>
+      sendEmail({
+        to: a.email,
+        subject: `[Miette] Signalement — ${bakery.name} : ${ISSUE_TYPE_LABELS[issue.type]}`,
+        text: `${bakery.name} signale : ${ISSUE_TYPE_LABELS[issue.type]}\n\n${issue.message}\n\n${appUrl("/admin/signalements")}`,
+      }),
+    ),
+  );
+  revalidatePath("/boulangerie/signaler");
+  return { ok: true, message: "Signalement envoyé. Nous revenons vers vous rapidement." };
+}
+
+export async function setProduction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await requireBakery();
+  const raw = String(fd.get("avgDailyProductionKg") ?? "").replace(",", ".").trim();
+  const parsed = productionSchema.safeParse({ avgDailyProductionKg: raw === "" ? null : Number(raw) });
+  if (!parsed.success) return { ok: false, message: "Valeur invalide." };
+  await prisma.bakery.update({ where: { id: user.bakeryId }, data: parsed.data });
+  revalidatePath("/boulangerie/historique");
+  return { ok: true, message: "Production moyenne enregistrée." };
+}
