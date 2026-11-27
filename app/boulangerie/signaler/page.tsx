@@ -25,7 +25,7 @@ export default async function ReportPage() {
                   <strong>{ISSUE_TYPE_LABELS[i.type]}</strong>
                   <Badge variant={i.status === "RESOLU" ? "success" : "warning"}>{i.status === "RESOLU" ? "Résolu" : "En cours"}</Badge>
                 </div>
-                <p className="capitalize text-stone-600">{formatDayLong(dateToDay(i.date))}</p>
+                <p className="first-letter:uppercase text-stone-600">{formatDayLong(dateToDay(i.date))}</p>
                 <p className="mt-1">{i.message}</p>
               </li>
             ))}

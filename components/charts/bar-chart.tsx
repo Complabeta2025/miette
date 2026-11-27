@@ -31,7 +31,7 @@ export function KgBarChart({
           <Tooltip formatter={(v) => `${Number(v).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg`} />
           {series.length > 1 && <Legend wrapperStyle={{ fontSize: 13 }} />}
           {series.map((s) => (
-            <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={s.stackId} radius={s.stackId ? 0 : [4, 4, 0, 0]} />
+            <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={s.stackId} radius={s.stackId ? 0 : [4, 4, 0, 0]} isAnimationActive={false} />
           ))}
         </BarChart>
       </ResponsiveContainer>

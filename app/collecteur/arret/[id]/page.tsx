@@ -44,7 +44,7 @@ export default async function StopPage({ params }: { params: Promise<{ id: strin
             {stop.bakery.phone && (
               <>
                 {" · "}
-                <a className="underline" href={`tel:${stop.bakery.phone.replace(/\s/g, "")}`}>{stop.bakery.phone}</a>
+                <a className="whitespace-nowrap underline" href={`tel:${stop.bakery.phone.replace(/\s/g, "")}`}>{stop.bakery.phone}</a>
               </>
             )}
           </p>

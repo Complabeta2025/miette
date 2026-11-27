@@ -37,7 +37,7 @@ export default async function BakeryTonight() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm font-semibold capitalize text-stone-700">{formatDayLong(day)}</p>
+      <p className="text-sm font-semibold first-letter:uppercase text-stone-700">{formatDayLong(day)}</p>
       {closedToday && !current && (
         <Alert variant="info">Votre boutique est indiquée fermée aujourd&apos;hui. Vous pouvez quand même déclarer si besoin.</Alert>
       )}

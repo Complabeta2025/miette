@@ -100,7 +100,7 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
           <legend className="px-1 font-bold">Poids réels (kg)</legend>
           {cats.map((c) => (
             <div key={c} className="flex items-center gap-3">
-              <Label htmlFor={`w-${c}`} className="mb-0 w-32 text-base">
+              <Label htmlFor={`w-${c}`} className="mb-0 w-32 shrink-0 text-base">
                 {CATEGORY_LABELS[c]}
                 {estimates[c] !== undefined && <span className="block text-xs font-normal text-stone-600">estimé {estimates[c]!.toLocaleString("fr-FR")} kg</span>}
               </Label>

@@ -26,7 +26,7 @@ export default async function CollectorHome() {
   if (!route) {
     return (
       <div className="space-y-3">
-        <p className="text-sm font-semibold capitalize text-stone-700">{formatDayLong(day)}</p>
+        <p className="text-sm font-semibold first-letter:uppercase text-stone-700">{formatDayLong(day)}</p>
         <Card>
           <CardContent className="pt-4">
             <p className="text-lg font-bold">Pas encore de tournée aujourd&apos;hui</p>
@@ -46,7 +46,7 @@ export default async function CollectorHome() {
     <div className="space-y-4">
       <OfflinePrefetch urls={["/collecteur/carte", ...route.stops.map((s) => `/collecteur/arret/${s.id}`)]} />
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold capitalize text-stone-700">{formatDayLong(day)}</p>
+        <p className="text-sm font-semibold first-letter:uppercase text-stone-700">{formatDayLong(day)}</p>
         <Badge variant={route.status === "TERMINEE" ? "success" : route.status === "EN_COURS" ? "info" : "default"}>
           {ROUTE_STATUS_LABELS[route.status]}
         </Badge>

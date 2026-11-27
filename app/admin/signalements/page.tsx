@@ -22,7 +22,7 @@ export default async function IssuesPage() {
             <CardContent className="flex flex-wrap items-start justify-between gap-3 pt-4">
               <div>
                 <p className="font-bold">{i.bakery.name} — {ISSUE_TYPE_LABELS[i.type]}</p>
-                <p className="text-sm capitalize text-stone-600">{formatDayLong(dateToDay(i.date))} · envoyé le {formatDateTime(i.createdAt)}</p>
+                <p className="text-sm first-letter:uppercase text-stone-600">{formatDayLong(dateToDay(i.date))} · envoyé le {formatDateTime(i.createdAt)}</p>
                 <p className="mt-1">{i.message}</p>
               </div>
               <div className="flex items-center gap-2">

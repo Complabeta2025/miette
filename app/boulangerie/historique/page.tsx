@@ -88,7 +88,7 @@ export default async function HistoryPage() {
           <ul className="divide-y divide-stone-100">
             {h.recent.map((r) => (
               <li key={r.day} className="flex justify-between py-2 text-sm">
-                <span className="capitalize">{formatDayLong(r.day)}</span>
+                <span className="inline-block first-letter:uppercase">{formatDayLong(r.day)}</span>
                 <span className="font-semibold">
                   {r.nothing ? "Rien à déclarer" : `${formatKg(r.declared)} déclarés · ${formatKg(r.collected)} collectés`}
                 </span>
