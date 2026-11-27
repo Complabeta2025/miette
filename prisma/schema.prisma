@@ -1,0 +1,249 @@
+// Modèle de données — Miette (collecte mutualisée des invendus de boulangerie)
+// Toutes les dates "jour" (colonne `date`) sont des jours calendaires Europe/Paris stockés en DATE.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BAKERY
+  COLLECTOR
+  ADMIN
+}
+
+enum Category {
+  PAIN
+  VIENNOISERIE
+  PATISSERIE
+  AUTRE
+}
+
+enum Unit {
+  KG
+  PIECES
+}
+
+enum TransportMode {
+  VELO_CARGO
+  UTILITAIRE_ELEC
+}
+
+enum DestinationType {
+  TRANSFORMATEUR
+  ASSOCIATION
+  METHANISATION
+}
+
+enum RouteStatus {
+  PLANIFIEE
+  EN_COURS
+  TERMINEE
+}
+
+enum StopStatus {
+  A_FAIRE
+  COLLECTE
+  ABSENT
+  ANNULE
+}
+
+enum IssueType {
+  COLLECTEUR_ABSENT
+  QUANTITE_ERRONEE
+  AUTRE
+}
+
+enum IssueStatus {
+  OUVERT
+  RESOLU
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         Role
+  bakeryId     String?
+  bakery       Bakery?    @relation(fields: [bakeryId], references: [id])
+  collector    Collector?
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([bakeryId])
+}
+
+model Bakery {
+  id                String              @id @default(cuid())
+  name              String
+  address           String
+  postalCode        String
+  city              String              @default("Paris")
+  lat               Float
+  lng               Float
+  contactName       String?
+  phone             String?
+  email             String?
+  pickupWindowStart String              @default("17:30")
+  pickupWindowEnd   String              @default("19:30")
+  declarationCutoff String              @default("17:00")
+  /// Jours de fermeture : 0 = dimanche … 6 = samedi
+  closedDays        Int[]               @default([])
+  active            Boolean             @default(true)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  users             User[]
+  declarations      PickupDeclaration[]
+  stops             PickupStop[]
+  issues            Issue[]
+}
+
+model Collector {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id])
+  transportMode TransportMode @default(VELO_CARGO)
+  capacityKg    Float         @default(80)
+  active        Boolean       @default(true)
+  routes        Route[]
+}
+
+model Destination {
+  id                 String          @id @default(cuid())
+  name               String
+  type               DestinationType
+  address            String?
+  acceptedCategories Category[]      @default([])
+  contact            String?
+  active             Boolean         @default(true)
+  createdAt          DateTime        @default(now())
+  collections        Collection[]
+}
+
+/// Paramètres globaux (une seule ligne, id = 1)
+model Settings {
+  id                     Int      @id @default(1)
+  /// kg CO2e évités par kg de pain non jeté (hypothèse paramétrable)
+  co2PerKgFood           Float    @default(2.0)
+  /// kg CO2e émis par km selon le mode de transport
+  co2PerKmVeloCargo      Float    @default(0)
+  co2PerKmUtilitaire     Float    @default(0.05)
+  /// Coefficients de détour (distance routière / vol d'oiseau)
+  detourVeloCargo        Float    @default(1.3)
+  detourUtilitaire       Float    @default(1.4)
+  /// Conversion pièces -> kg par catégorie, ex. {"PAIN":0.25,...}
+  pieceToKg              Json
+  reminderMinutesBefore  Int      @default(30)
+  depotName              String   @default("Dépôt")
+  depotAddress           String   @default("")
+  depotLat               Float
+  depotLng               Float
+  updatedAt              DateTime @updatedAt
+}
+
+/// Une ligne par (boulangerie, jour, catégorie). « Rien à déclarer » = une ligne sans catégorie.
+model PickupDeclaration {
+  id               String    @id @default(cuid())
+  bakeryId         String
+  bakery           Bakery    @relation(fields: [bakeryId], references: [id])
+  date             DateTime  @db.Date
+  category         Category?
+  estimatedQty     Float     @default(0)
+  unit             Unit      @default(KG)
+  /// Quantité estimée convertie en kg (pour la capacité et les stats)
+  estimatedKg      Float     @default(0)
+  photoUrl         String?
+  nothingToDeclare Boolean   @default(false)
+  createdById      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([bakeryId, date, category])
+  @@index([date])
+}
+
+model Route {
+  id          String       @id @default(cuid())
+  date        DateTime     @db.Date
+  collectorId String
+  collector   Collector    @relation(fields: [collectorId], references: [id])
+  status      RouteStatus  @default(PLANIFIEE)
+  estimatedKg Float        @default(0)
+  distanceKm  Float        @default(0)
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime     @default(now())
+  stops       PickupStop[]
+
+  @@unique([date, collectorId])
+  @@index([date])
+}
+
+model PickupStop {
+  id            String       @id @default(cuid())
+  routeId       String
+  route         Route        @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  bakeryId      String
+  bakery        Bakery       @relation(fields: [bakeryId], references: [id])
+  order         Int
+  status        StopStatus   @default(A_FAIRE)
+  estimatedKg   Float        @default(0)
+  collectedAt   DateTime?
+  temperatureC  Float?
+  visualCheckOk Boolean?
+  notes         String?
+  photoUrl      String?
+  /// Identifiant généré côté client pour rendre la synchro hors ligne idempotente
+  clientId      String?      @unique
+  updatedAt     DateTime     @updatedAt
+  collections   Collection[]
+
+  @@index([bakeryId])
+}
+
+/// Poids réel par catégorie pour un arrêt, avec la destination affectée
+model Collection {
+  id             String       @id @default(cuid())
+  stopId         String
+  stop           PickupStop   @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  category       Category
+  actualWeightKg Float
+  destinationId  String?
+  destination    Destination? @relation(fields: [destinationId], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([stopId, category])
+}
+
+model Issue {
+  id        String      @id @default(cuid())
+  bakeryId  String
+  bakery    Bakery      @relation(fields: [bakeryId], references: [id])
+  date      DateTime    @db.Date
+  type      IssueType
+  message   String
+  status    IssueStatus @default(OUVERT)
+  createdAt DateTime    @default(now())
+}
+
+/// Journal append-only : UPDATE et DELETE refusés par trigger, lignes chaînées par SHA-256
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now())
+  actorId  String?
+  action   String
+  entity   String
+  entityId String
+  payload  Json
+  prevHash String
+  hash     String   @unique
+
+  @@index([entity, entityId])
+}
