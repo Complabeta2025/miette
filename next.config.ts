@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // Sortie autonome pour l'image Docker (BUILD_STANDALONE=1 dans le Dockerfile)
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   poweredByHeader: false,
+  serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
   },
