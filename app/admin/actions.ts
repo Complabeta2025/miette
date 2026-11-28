@@ -15,7 +15,6 @@ import { CATEGORIES } from "@/lib/domain/types";
 import { dayToDate } from "@/lib/domain/time";
 import { geocode } from "@/lib/geocode";
 import { appUrl, queueEmail } from "@/lib/notifications";
-import { BRAND } from "@/lib/brand";
 
 const fail = (message: string): FormResult => ({ ok: false, message });
 const firstIssue = (e: { issues: { message: string }[] }) => fail(e.issues[0]?.message ?? "Données invalides.");

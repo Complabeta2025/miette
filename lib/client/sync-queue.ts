@@ -34,7 +34,9 @@ async function send(a: QueuedAction) {
   const fd = new FormData();
   fd.set("payload", JSON.stringify(a.payload));
   if (a.photo) fd.set("photo", a.photo, "photo.jpg");
-  const res = await fetch(a.url, { method: "POST", body: fd, credentials: "same-origin" });
+  const res = await fetch(a.url, { method: "POST", body: fd, credentials: "same-origin", redirect: "manual" });
+  // Une redirection (vers la page de connexion, par ex.) n'est PAS un succès : l'action reste en file, à reprendre après reconnexion
+  if (res.redirected || res.type === "opaqueredirect") return { ok: false, retry: true, error: "Session expirée : reconnectez-vous, l'enregistrement est conservé sur l'appareil." };
   const c = classifyStatus(res.status);
   let error: string | undefined;
   if (!c.ok) error = ((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Erreur ${res.status}`;
@@ -63,6 +65,11 @@ export async function submit(url: string, payload: { clientId: string } & Record
       const r = await send(action);
       if (r.ok) return { result: "sent" };
       if (!r.retry) return { result: "error", error: r.error };
+      if (r.error?.startsWith("Session expirée")) {
+        await store.put(action);
+        notify();
+        return { result: "queued", error: r.error };
+      }
     } catch {
       // réseau coupé : on passe en file d'attente
     }

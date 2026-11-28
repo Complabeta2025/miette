@@ -1,4 +1,5 @@
 import { currentUserWithRole } from "@/lib/session";
+import { prisma } from "@/lib/db";
 import { stopUpdateSchema } from "@/lib/validation/stop";
 import { recordStop, StopError } from "@/lib/services/collector";
 import { savePhoto, UploadError } from "@/lib/storage";
@@ -8,9 +9,16 @@ import { savePhoto, UploadError } from "@/lib/storage";
  * Utilisé en direct ou par la file de synchronisation hors ligne ; idempotent via `clientId`.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await currentUserWithRole("COLLECTOR");
-  if (!user?.collectorId) return Response.json({ error: "Non autorisé" }, { status: 401 });
   const { id } = await params;
+  const collectorUser = await currentUserWithRole("COLLECTOR");
+  // Procédure de secours : l'administration peut saisir le résultat d'un arrêt au nom du collecteur de la tournée (tracé : actorId = admin)
+  const adminUser = collectorUser ? null : await currentUserWithRole("ADMIN");
+  let user: { id: string; collectorId: string | null } | null = collectorUser;
+  if (adminUser) {
+    const stop = await prisma.pickupStop.findUnique({ where: { id }, select: { route: { select: { collectorId: true } } } });
+    user = stop ? { id: adminUser.id, collectorId: stop.route.collectorId } : null;
+  }
+  if (!user?.collectorId) return Response.json({ error: "Non autorisé" }, { status: 401 });
   let fd: FormData;
   try {
     fd = await req.formData();

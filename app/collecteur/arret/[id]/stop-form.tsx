@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 
 export interface StopFormProps {
   stopId: string;
+  /** Point d'entrée d'enregistrement (collecteur par défaut ; l'administration utilise la saisie de secours) */
+  endpoint?: string;
   nextHref: string;
   estimates: Partial<Record<CategoryCode, number>>;
   /** Place restante dans le véhicule pour la rotation de cet arrêt (kg) */
@@ -52,7 +54,7 @@ const REASONS_BY_MODE: Record<Mode, string[]> = {
   ABSENT: ["FERME", "RIEN_A_REMETTRE", "ANNULE_BOULANGERIE", "AUTRE"],
 };
 
-export function StopForm({ stopId, nextHref, estimates, capacityLeftKg, deferred, saleLines, existing }: StopFormProps) {
+export function StopForm({ stopId, endpoint, nextHref, estimates, capacityLeftKg, deferred, saleLines, existing }: StopFormProps) {
   const initialCats = CATEGORIES.filter((c) => existing.weights[c] !== undefined || estimates[c] !== undefined);
   const [mode, setMode] = useState<Mode | null>(["COLLECTE", "PARTIEL", "REFUSE", "ABSENT"].includes(existing.status) ? (existing.status as Mode) : null);
   const [reason, setReason] = useState<string>(existing.reason ?? "");
@@ -117,13 +119,13 @@ export function StopForm({ stopId, nextHref, estimates, capacityLeftKg, deferred
     if (mode !== "COLLECTE" && !payload.reason) return setMsg({ variant: "danger", text: "Indiquez le motif." });
     if (payload.reason === "AUTRE" && !payload.notes) return setMsg({ variant: "danger", text: "Précisez le motif dans la note." });
     setBusy(true);
-    const r = await submit(`/api/collecteur/arrets/${stopId}`, payload, photo ? await compressImage(photo) : null);
+    const r = await submit(endpoint ?? `/api/collecteur/arrets/${stopId}`, payload, photo ? await compressImage(photo) : null);
     setBusy(false);
     if (r.result === "error") return setMsg({ variant: "danger", text: r.error ?? "Erreur." });
     setMsg(
       r.result === "sent"
         ? { variant: "success", text: "Enlèvement enregistré." }
-        : { variant: "warning", text: "Pas de réseau : enlèvement gardé sur le téléphone, il sera envoyé automatiquement." },
+        : { variant: "warning", text: r.error ?? "Pas de réseau : enlèvement gardé sur le téléphone, il sera envoyé automatiquement." },
     );
     setTimeout(() => (window.location.href = nextHref), r.result === "sent" ? 700 : 1800);
   }

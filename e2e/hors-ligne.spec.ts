@@ -41,3 +41,17 @@ test("mode hors ligne : saisie d'un enlèvement sans réseau puis synchronisatio
   const card = page.getByRole("listitem").filter({ hasText: stopName });
   await expect(card.getByText("Collecté", { exact: true })).toBeVisible();
 });
+
+test("session expirée pendant la saisie : l'enlèvement est gardé sur l'appareil, jamais présenté comme enregistré", async ({ page, context }) => {
+  await login(page, "collecteur@miette.test");
+  await page.getByRole("link", { name: /Arrêt suivant/ }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("radio", { name: "Collecté" }).click();
+  await page.locator("input[id^=w-]").first().fill("4");
+  await page.getByRole("radio", { name: "Conforme", exact: true }).click();
+  await fillCashIfSale(page);
+  await context.clearCookies(); // la session disparaît (expiration, déconnexion ailleurs…)
+  await page.getByRole("button", { name: "Valider l'arrêt" }).click();
+  await expect(page.getByText(/Session expirée : reconnectez-vous/)).toBeVisible();
+  await expect(page.getByText("Enlèvement enregistré.")).toHaveCount(0);
+});

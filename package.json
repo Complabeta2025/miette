@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0 && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "next build && playwright test --trace off",
@@ -36,16 +36,20 @@
     "react-leaflet": "^5.0.0",
     "recharts": "^3.11.2",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "tailwind-merge": "^3.7.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "15.5.29",
     "postcss": "^8.5.34",
     "prisma": "6.19.3",
     "tailwindcss": "^4.3.5",
@@ -65,6 +69,7 @@
   },
   "packageManager": "pnpm@10.28.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12 <23",
+    "pnpm": ">=10"
   }
 }

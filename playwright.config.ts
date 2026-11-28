@@ -25,6 +25,7 @@ export default defineConfig({
   },
   projects: [
     {
+      // Téléphone (Android) : le parcours terrain
       name: "chromium",
       use: {
         ...devices["Pixel 7"],
@@ -33,6 +34,16 @@ export default defineConfig({
         permissions: ["camera"],
       },
     },
+    // iPhone (WebKit) : parcours critiques. Activé en CI (E2E_WEBKIT=1) ; WebKit n'est pas installé partout.
+    ...(process.env.E2E_WEBKIT === "1"
+      ? [
+          {
+            name: "webkit-iphone",
+            use: { ...devices["iPhone 13"] },
+            testMatch: /parcours-critiques\.spec\.ts/,
+          },
+        ]
+      : []),
   ],
   webServer: {
     command: `pnpm exec next start -p ${PORT}`,

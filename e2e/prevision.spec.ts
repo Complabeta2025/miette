@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { db, login } from "./helpers";
+import { LEGAL_VERSION } from "../lib/legal";
 
 const ON = process.env.E2E_FORECAST === "1";
 const forecastTest = ON ? test : test.skip;
@@ -40,7 +41,7 @@ forecastTest("une boulangerie neuve voit combien de jours il manque, sans fausse
     data: { name: "Nouvelle Fournée e2e", address: "1 rue Neuve", postalCode: "75011", lat: 48.86, lng: 2.37 },
   });
   const email = `neuve-${Date.now()}@miette.test`;
-  await db.user.create({ data: { email, name: "Neuve", role: "BAKERY", bakeryId: bakery.id, passwordHash: await bcrypt.hash("miette2026", 10) } });
+  await db.user.create({ data: { email, name: "Neuve", role: "BAKERY", bakeryId: bakery.id, passwordHash: await bcrypt.hash("miette2026", 10), termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() } });
   await login(page, email);
   await page.goto("/boulangerie/prevision");
   await expect(page.getByRole("heading", { name: /Encore 14 jours de déclarations/ })).toBeVisible();

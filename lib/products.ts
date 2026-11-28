@@ -34,3 +34,15 @@ export const PRODUCT_VISUALS: Record<
     desc: "Sandwichs, quiches, salés.",
   },
 };
+
+/** Variante allégée (480 px) d'un visuel produit, pour les écrans étroits (srcset) */
+export const smallImage = (src: string) => src.replace(/\.webp$/, "-480.webp");
+/** Attributs d'image responsive : 480 px sur téléphone, 900 px au-delà ; dimensions explicites (pas de décalage de mise en page) */
+export const plateImgProps = (src: string, sizes = "(max-width: 1024px) 262px, 560px") => ({
+  src: smallImage(src),
+  srcSet: `${smallImage(src)} 480w, ${src} 900w`,
+  sizes,
+  width: 900,
+  height: 900,
+  decoding: "async" as const,
+});

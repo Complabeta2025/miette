@@ -13,6 +13,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/tournees", label: "Tournées" },
         { href: "/admin/affectation", label: "Affectation" },
         { href: "/admin/collectes", label: "Collectes" },
+        { href: "/admin/secours", label: "Plan de secours" },
         ...(forecastEnabled() ? [{ href: "/admin/previsions", label: "Prévisions" }] : []),
         { href: "/admin/rapports", label: "Rapports PDF" },
         { href: "/admin/boulangeries", label: "Boulangeries" },

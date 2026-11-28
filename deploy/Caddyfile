@@ -1,0 +1,23 @@
+# HTTPS automatique (Let's Encrypt) sur le domaine canonique ; les variantes approuvées sont redirigées vers lui.
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	# Caddy est le SEUL point d'entrée : il remplace tout X-Forwarded-For fourni par le client
+	# (la limitation de tentatives s'appuie sur l'IP réelle qu'il transmet).
+	reverse_proxy app:3000 {
+		health_uri /api/health
+		health_interval 15s
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+# Variantes approuvées (ex. www) → domaine canonique
+{$APP_ALIAS_DOMAIN} {
+	redir https://{$APP_DOMAIN}{uri} permanent
+}

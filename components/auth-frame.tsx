@@ -1,3 +1,4 @@
+import { plateImgProps } from "@/lib/products";
 import { LegalFooter } from "@/components/legal/legal-footer";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
@@ -14,7 +15,7 @@ export function AuthFrame({ title, lead, children, image }: { title: React.React
           <div className="pointer-events-none relative mt-6 h-28 lg:mt-0 lg:h-[380px]" aria-hidden>
             <div className="absolute right-[-40px] top-0 h-32 w-32 drop-shadow-[0_20px_18px_rgba(60,38,15,0.2)] lg:right-0 lg:top-1/2 lg:h-[360px] lg:w-[360px] lg:-translate-y-1/2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={image} alt="" className="plate-spin h-full w-full object-contain" />
+              <img {...plateImgProps(image, "(max-width: 1024px) 128px, 360px")} alt="" fetchPriority="high" className="plate-spin h-full w-full object-contain" />
             </div>
           </div>
         )}

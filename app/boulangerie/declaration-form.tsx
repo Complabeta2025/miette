@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { CATEGORIES, type CategoryCode, type UnitCode } from "@/lib/domain/types";
 import { minutesUntil } from "@/lib/domain/time";
-import { PRODUCT_VISUALS } from "@/lib/products";
+import { PRODUCT_VISUALS, plateImgProps } from "@/lib/products";
 import { compressImage } from "@/lib/client/image";
 import { PhotoField } from "@/components/camera-capture";
 import { CASH_NOTICE, centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
@@ -63,7 +63,7 @@ function Plate({ src, className }: { src: string; className?: string }) {
   return (
     <div className={cn("drop-shadow-[0_26px_24px_rgba(60,38,15,0.22)]", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className="plate-spin h-full w-full object-contain" />
+      <img {...plateImgProps(src)} alt="" className="plate-spin h-full w-full object-contain" />
     </div>
   );
 }

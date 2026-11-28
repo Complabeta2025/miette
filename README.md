@@ -293,3 +293,17 @@ La photo d'une déclaration ou d'un enlèvement peut être **prise avec la camé
 | `pnpm db:migrate` | Applique les migrations |
 | `pnpm db:seed` | Recharge les données de démo (efface la base) |
 | `pnpm db:reset` | Recrée la base, puis migrations et seed |
+
+
+## Pilote : périmètre, modules et exploitation
+
+- **Prévision des invendus : désactivée** (`FORECAST_ENABLED` absent). Menus, pages, tâche planifiée, appels météo et saisie de
+  production sont retirés ; les données déjà enregistrées sont conservées. Pour la réactiver : `FORECAST_ENABLED=true`.
+- **Capacité du vélo (80 kg)** : au-delà, la tournée est découpée en rotations (retour au dépôt), jamais chargée au-delà de la
+  limite ; un arrêt plus lourd que le vélo est « reporté » et bloque la validation du plan jusqu'à décision de l'admin.
+- **Espèces** : montant dû calculé côté serveur sur les quantités réellement prises (kg pesés ou pièces), arrondi au centime
+  (moitié vers le haut) ; espèces remises obligatoires, tout écart expliqué en note.
+- **Légal** : pages en brouillon contrôlé tant que `LEGAL_*` n'est pas complet (jamais publiées en production incomplètes) ;
+  voir `docs/LEGAL-A-VALIDER.md`. **Hébergement et exploitation** : `HOSTING.md`.
+- **Qualité** : `pnpm lint` (ESLint + TypeScript), `pnpm test` (Vitest), `pnpm e2e` (Playwright, faux serveur Resend inclus).
+  Les tests du module de prévision s'exécutent avec `E2E_FORECAST=1`.

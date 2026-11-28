@@ -57,6 +57,18 @@ export async function currentUserWithRole(role: AppRole) {
   return { ...session.user, bakeryId: dbUser.bakeryId, collectorId: dbUser.collector?.active ? dbUser.collector.id : null };
 }
 
+/** Utilisateur connecté, vérifié en base (actif, CGU à jour), quel que soit son rôle ; null sinon */
+export async function currentActiveUser() {
+  const session = await auth();
+  if (!session?.user) return null;
+  const u = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, active: true, role: true, bakeryId: true, termsVersion: true, collector: { select: { id: true, active: true } } },
+  });
+  if (!u || !u.active || u.termsVersion !== LEGAL_VERSION) return null;
+  return { id: u.id, role: u.role, bakeryId: u.bakeryId, collectorId: u.collector?.active ? u.collector.id : null };
+}
+
 /** Pour la page de connexion : la session pointe-t-elle encore vers un compte actif ? */
 export async function sessionIsAlive(userId: string): Promise<boolean> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { active: true } });

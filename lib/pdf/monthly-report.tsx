@@ -87,7 +87,7 @@ export function MonthlyReportPdf({ r, generatedAt }: { r: MonthlyReport; generat
 
         <View style={s.disclaimer} wrap={false}>
           <Text style={{ fontFamily: "Helvetica-Bold" }}>Document informatif, non fiscal.</Text>
-          {r.salesCents > 0 && <Text>Ventes : {CASH_SHORT.toLowerCase()}, remis en main propre lors de l'enlèvement.</Text>}
+          {r.salesCents > 0 && <Text>Ventes : {CASH_SHORT.toLowerCase()}, remis en main propre lors de l&apos;enlèvement.</Text>}
           <Text>
             Ce récapitulatif atteste des enlèvements d&apos;invendus réalisés par Loopain auprès de l&apos;établissement, à titre de justificatif
             anti-gaspillage. Il ne constitue pas un reçu fiscal. Les poids sont ceux pesés lors de l&apos;enlèvement. Le CO2e évité est une

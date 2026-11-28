@@ -88,7 +88,6 @@ function trendBase(history: Obs[], day: string): number | null {
 
 // ---------- Correction météo et calendrier (régression ridge) ----------
 
-const FEATURE_COUNT = 5;
 
 /** [température, pluie, férié, veille de férié, pont] — une valeur manquante vaut 0 (neutre) */
 export function featureVector(ctx: DayContext, tempRef: number): number[] {

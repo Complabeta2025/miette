@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { plateImgProps } from "@/lib/products";
 
 export interface Slide {
   image: string;
@@ -66,6 +67,13 @@ export function PlateCarousel({ slides, interval = 3200, className }: { slides: 
     prev.current = index;
   }, [index]);
 
+  // Les assiettes suivantes ne sont chargées qu'une fois la première affichée (LCP) : pas de concurrence sur le réseau
+  const [rest, setRest] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setRest(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   const s = slides[index];
   return (
     <div className={cn("relative", className)}>
@@ -80,12 +88,16 @@ export function PlateCarousel({ slides, interval = 3200, className }: { slides: 
       <div ref={stage} className="pointer-events-none absolute right-[-26px] top-0 aspect-square w-[62%] max-w-[260px] lg:right-[-40px] lg:top-1/2 lg:w-[62%] lg:max-w-[560px] lg:-translate-y-1/2" aria-hidden>
         {slides.map((sl, i) => (
           <div key={sl.image} data-plate={i} className="absolute inset-0 drop-shadow-[0_24px_22px_rgba(60,38,15,0.22)]" style={{ visibility: i === 0 ? "visible" : "hidden" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={sl.image}
-              alt=""
-              className="plate-spin h-full w-full object-contain"
-            />
+            {i === 0 || rest ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                {...plateImgProps(sl.image)}
+                alt=""
+                fetchPriority={i === 0 ? "high" : "low"}
+                loading={i === 0 ? "eager" : "lazy"}
+                className="plate-spin h-full w-full object-contain"
+              />
+            ) : null}
           </div>
         ))}
       </div>

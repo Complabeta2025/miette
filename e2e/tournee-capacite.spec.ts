@@ -32,6 +32,7 @@ async function generate(page: import("@playwright/test").Page) {
   await login(page, "admin@miette.test");
   await page.goto("/admin/tournees");
   await page.getByRole("button", { name: /Générer la tournée|Recalculer la tournée/ }).click();
+  await expect(page.getByText(/tournée\(s\) calculée\(s\)|Aucune déclaration à collecter/)).toBeVisible();
 }
 
 test("100 kg déclarés : deux rotations de 80 kg maximum, validation du plan, aucune rotation surchargée", async ({ page }) => {
@@ -135,4 +136,32 @@ test("une pesée au-delà de la place restante est refusée par le serveur", asy
   expect(res.status()).toBe(409);
   expect((await res.json()).error).toMatch(/Place insuffisante/);
   expect(await db.collection.count({ where: { stopId: stop.id } })).toBe(0);
+});
+
+test.describe("secours (poste administrateur)", () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+
+test("procédure de secours : plan imprimable, ressaisie par l'admin tracée à son nom", async ({ page }) => {
+  await resetDay([{ email: EMAILS[0], kg: 12 }, { email: EMAILS[1], kg: 8 }]);
+  await generate(page);
+  await page.goto("/admin/secours");
+  await expect(page.getByRole("heading", { name: /Plan de secours/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Imprimer" })).toBeVisible();
+  const row = page.getByRole("row").filter({ hasText: "Au Fournil de la Roquette" });
+  await expect(row.getByText("52 rue de la Roquette")).toBeVisible();
+  await row.getByRole("link", { name: "Saisir" }).click();
+  await page.getByRole("radio", { name: "Collecté" }).click();
+  await page.locator("input[id^=w-]").first().fill("11,5");
+  await page.getByRole("radio", { name: "Conforme", exact: true }).click();
+  await page.getByRole("button", { name: "Valider l'arrêt" }).click();
+  await expect(page.getByText("Enlèvement enregistré.")).toBeVisible();
+  const admin = await db.user.findUniqueOrThrow({ where: { email: "admin@miette.test" } });
+  const log = await db.auditLog.findFirstOrThrow({ where: { action: "ENLEVEMENT" }, orderBy: { id: "desc" } });
+  expect(log.actorId).toBe(admin.id); // la saisie de secours est tracée au nom de l'administrateur
+  // Le collecteur n'a pas accès à cette page d'administration
+  await page.context().clearCookies();
+  await login(page, "collecteur@miette.test");
+  await page.goto("/admin/secours");
+  await expect(page).toHaveURL(/\/collecteur/);
+});
 });

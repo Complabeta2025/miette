@@ -4,7 +4,6 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
-import { BRAND } from "@/lib/brand";
 import { geocode } from "@/lib/geocode";
 import { appUrl, queueEmail } from "@/lib/notifications";
 import { hashToken, isTokenUsable, newResetToken, RESET_MAX_PER_HOUR, RESET_TOKEN_TTL_MINUTES } from "@/lib/domain/tokens";
