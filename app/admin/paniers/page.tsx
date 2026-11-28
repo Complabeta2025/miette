@@ -15,7 +15,7 @@ export default async function AdminBasketsPage() {
   await requireRole("ADMIN");
   const baskets = await prisma.basket.findMany({
     orderBy: { createdAt: "desc" }, select: {
-      id: true, title: true, quantity: true, status: true, pickupEnd: true,
+      id: true, title: true, quantity: true, status: true, pickupEnd: true, deletedAt: true,
       bakery: { select: { name: true } }, picker: { select: { name: true } },
     },
   });
@@ -28,7 +28,7 @@ export default async function AdminBasketsPage() {
         {baskets.map((basket) => (
           <li key={basket.id} className="rounded-2xl border border-line bg-white p-4">
             <strong>{basket.title}</strong> · {basket.bakery.name}
-            <p>{basket.quantity} · {basketStatus(basket.status, basket.pickupEnd)} · Retrait jusqu’au {formatDateTime(basket.pickupEnd)}</p>
+            <p>{basket.quantity} · {basketStatus(basket.status, basket.pickupEnd)}{basket.deletedAt ? " (supprimé de la liste de la boulangerie, conservé)" : ""} · Retrait jusqu’au {formatDateTime(basket.pickupEnd)}</p>
             {basket.picker && <p>Personne chargée du retrait · {basket.picker.name}</p>}
           </li>
         ))}

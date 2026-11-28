@@ -1,19 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
+import { BasketRow } from "@/components/baskets/basket-row";
 import { Label, LineInput } from "@/components/ui/input";
 import { CategoryHero, CategoryThumbs, QuantityStepper } from "@/components/brand/category-hero";
 import { CATEGORIES, type CategoryCode, type UnitCode } from "@/lib/domain/types";
 import { PRODUCT_VISUALS } from "@/lib/products";
 import { composeBasket } from "@/lib/domain/baskets";
 import { BASKET_CASH_NOTICE, formatEuros, parseEuros } from "@/lib/domain/pricing";
-import { publishBasketAction } from "@/app/paniers/actions";
+import { publishBasketAction, updateBasketAction, type BasketResult } from "@/app/paniers/actions";
 import { cn } from "@/lib/utils";
 
 type Line = { qty: number; unit: UnitCode };
 type Mode = "DON" | "VENTE";
-type Result = { ok: boolean; message: string } | null;
 
 export interface PublishBasketFormProps {
   weekdayLabel: string;
@@ -22,6 +24,8 @@ export interface PublishBasketFormProps {
   /** Jours proposés pour le retrait (Paris) et jour présélectionné */
   days: { value: string; label: string }[];
   defaultDay: string;
+  /** Modification d'un panier existant : valeurs préremplies, enregistrées sur le même panier */
+  edit?: { id: string; title: string; items: Partial<Record<CategoryCode, Line>>; mode: Mode; priceText: string; day: string; start: string; end: string; name: string; note: string };
 }
 
 const fmtNum = (n: number) => n.toLocaleString("fr-FR");
@@ -34,18 +38,20 @@ const defaultLine = (c: CategoryCode): Line => ({ qty: c === "PAIN" ? 2 : 1, uni
  * héros animé par catégorie, quantité, vignettes, don ou vente, bouton d'envoi arrondi.
  * Elle ajoute le créneau de retrait ; le service de paniers (`publishBasketAction`) est inchangé.
  */
-export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, defaultDay }: PublishBasketFormProps) {
-  const [state, action] = useActionState<Result, FormData>(publishBasketAction, null);
+export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, defaultDay, edit }: PublishBasketFormProps) {
+  const [state, action] = useActionState<BasketResult | null, FormData>(edit ? updateBasketAction.bind(null, edit.id) : publishBasketAction, null);
   const [pending, startTransition] = useTransition();
-  const [items, setItems] = useState<Partial<Record<CategoryCode, Line>>>({});
+  const [items, setItems] = useState<Partial<Record<CategoryCode, Line>>>(edit?.items ?? {});
   const [cur, setCur] = useState(0);
-  const [mode, setMode] = useState<Mode>("DON");
-  const [priceText, setPriceText] = useState("");
-  const [day, setDay] = useState(defaultDay);
-  const [start, setStart] = useState(windowStart);
-  const [end, setEnd] = useState(windowEnd);
-  const [name, setName] = useState("");
-  const [note, setNote] = useState("");
+  const [mode, setMode] = useState<Mode>(edit?.mode ?? "DON");
+  const [priceText, setPriceText] = useState(edit?.priceText ?? "");
+  const [day, setDay] = useState(edit?.day ?? defaultDay);
+  const [start, setStart] = useState(edit?.start ?? windowStart);
+  const [end, setEnd] = useState(edit?.end ?? windowEnd);
+  const [name, setName] = useState(edit?.name ?? "");
+  const [note, setNote] = useState(edit?.note ?? "");
+  const [seen, setSeen] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const dir = useRef(1);
 
@@ -56,15 +62,21 @@ export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, 
   const included = !!items[cat];
   const priceCents = parseEuros(priceText);
 
+  // Panier confirmé par le serveur : on le montre aussitôt, à la place du formulaire
+  const created = state?.ok && state.basket && state.basket.id !== seen ? state.basket : null;
   useEffect(() => {
-    if (state?.ok) {
+    if (created) panelRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [created]);
+
+  useEffect(() => {
+    if (state?.ok && !edit) {
       setItems({});
       setName("");
       setNote("");
       setMode("DON");
       setPriceText("");
     }
-  }, [state]);
+  }, [state, edit]);
 
   const go = (i: number, d: number) => {
     if (i === cur) return;
@@ -94,6 +106,25 @@ export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, 
     fd.set("pickupStart", `${day}T${start}`);
     fd.set("pickupEnd", `${day}T${end}`);
     startTransition(() => action(fd));
+  }
+
+  if (created) {
+    return (
+      <div ref={panelRef} className="scroll-mt-28 space-y-6" role="status">
+        <h1 className="sr-only">{edit ? "Panier modifié" : "Panier publié"}</h1>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute first-letter:uppercase">{weekdayLabel}</p>
+        <Alert variant="success">{state?.message}</Alert>
+        <BasketRow basket={{ ...created }} />
+        <div className="flex flex-wrap gap-3 pt-2">
+          {edit ? (
+            <Link href="/boulangerie/paniers" className={buttonVariants({ size: "lg" })}>Terminer</Link>
+          ) : (
+            <button type="button" onClick={() => setSeen(created.id)} className={buttonVariants({ size: "lg" })}>Publier un autre panier</button>
+          )}
+          <a href="#mes-paniers" className={buttonVariants({ variant: "outline", size: "lg" })}>Voir le panier</a>
+        </div>
+      </div>
+    );
   }
 
   const pill = "h-9 rounded-full border border-stone-300 bg-white px-3 text-sm font-semibold text-ink focus:border-ink focus:outline-none focus-visible:outline-none";
@@ -218,7 +249,6 @@ export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, 
               )}
               {selected.length > 0 && <> — {mode === "VENTE" ? (priceCents ? formatEuros(priceCents) : "prix à saisir") : "don gratuit"}</>}
             </p>
-            {state?.ok && <Alert variant="success">{state.message}</Alert>}
             {state && !state.ok && <Alert variant="danger">{state.message}</Alert>}
             {localError && <Alert variant="danger">{localError}</Alert>}
             <button
@@ -227,7 +257,7 @@ export function PublishBasketForm({ weekdayLabel, windowStart, windowEnd, days, 
               onClick={publish}
               className="flex h-14 w-full items-center justify-between rounded-full bg-ink pl-6 pr-2 text-[15px] font-semibold text-white transition-[transform,opacity] duration-300 active:scale-[0.98] disabled:opacity-40"
             >
-              {pending ? "Publication…" : "Publier le panier"}
+              {pending ? (edit ? "Enregistrement…" : "Publication…") : edit ? "Enregistrer les modifications" : "Publier le panier"}
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-ink">{selected.length}</span>
             </button>
           </div>

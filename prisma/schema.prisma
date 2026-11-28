@@ -413,6 +413,8 @@ model Basket {
   pickerId     String?
   picker       User?        @relation(fields: [pickerId], references: [id], onDelete: Restrict)
   pickupCode   String?
+  /// Panier supprimé par la boulangerie : masqué de sa liste, conservé côté serveur (historique, audit)
+  deletedAt    DateTime?
   createdAt    DateTime     @default(now())
 
   @@index([status, pickupEnd])

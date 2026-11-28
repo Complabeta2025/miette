@@ -229,7 +229,7 @@ export function QuantityStepper({
             </button>
           ))}
         </div>
-        <button type="button" aria-pressed={included} onClick={onToggle} className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-300", included ? "bg-ok text-white" : "border border-stone-300 text-ink")}>
+        <button type="button" aria-pressed={included} title={included ? "Cliquer pour retirer de la sélection" : "Ajouter à la sélection"} onClick={onToggle} className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-300", included ? "bg-ok text-white" : "border border-stone-300 text-ink")}>
           {included ? (
             <>
               <Check className="h-3.5 w-3.5" aria-hidden /> Ajouté

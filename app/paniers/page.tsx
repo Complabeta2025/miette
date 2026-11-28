@@ -34,7 +34,7 @@ export default async function BasketsPage({ searchParams }: { searchParams: Prom
   } as const;
   const [available, mine] = await Promise.all([
     prisma.basket.findMany({
-      where: { status: "DISPONIBLE", pickupEnd: { gt: now }, bakery: { active: true, pendingApproval: false } },
+      where: { status: "DISPONIBLE", deletedAt: null, pickupEnd: { gt: now }, bakery: { active: true, pendingApproval: false } },
       orderBy: { pickupEnd: "asc" }, select: detail,
     }),
     prisma.basket.findMany({

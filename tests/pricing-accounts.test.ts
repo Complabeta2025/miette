@@ -130,3 +130,50 @@ describe("composition d'un panier à publier", () => {
     expect(basketCategory("Quiches du jour")).toBe("AUTRE");
   });
 });
+
+import { isPickupCodeFormat, newPickupCode, normalizePickupCode, PICKUP_CODE_ALPHABET } from "@/lib/domain/basket-code";
+import { parseBasketLines } from "@/lib/domain/baskets";
+
+describe("parseBasketLines et fins de ligne Windows", () => {
+  it("relit un contenu enregistré avec des retours chariot (champ texte du navigateur)", () => {
+    expect(parseBasketLines("Pain : 2,5 kg\r\nViennoiseries : 3 pièces\r\n\r\nSonner")).toEqual({
+      lines: [{ category: "PAIN", qty: 2.5, unit: "KG" }, { category: "VIENNOISERIE", qty: 3, unit: "PIECES" }],
+      note: "Sonner",
+    });
+  });
+});
+
+describe("code de retrait à 4 caractères", () => {
+  it("n'utilise que des caractères qui ne se ressemblent pas", () => {
+    for (const c of "O0I1LS8Z") expect(PICKUP_CODE_ALPHABET).not.toContain(c);
+    expect(new Set(PICKUP_CODE_ALPHABET).size).toBe(PICKUP_CODE_ALPHABET.length);
+  });
+  it("génère toujours 4 caractères valides et ne favorise aucun caractère", () => {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 20_000; i++) {
+      const code = newPickupCode();
+      expect(code).toMatch(new RegExp(`^[${PICKUP_CODE_ALPHABET}]{4}$`));
+      for (const c of code) counts.set(c, (counts.get(c) ?? 0) + 1);
+    }
+    const expected = (20_000 * 4) / PICKUP_CODE_ALPHABET.length;
+    for (const n of counts.values()) expect(Math.abs(n - expected) / expected).toBeLessThan(0.1);
+    expect(counts.size).toBe(PICKUP_CODE_ALPHABET.length);
+  });
+  it("accepte la saisie en minuscules, avec espaces ou tirets, et les anciens codes à 10 caractères", () => {
+    expect(normalizePickupCode(" k7m-4 ")).toBe("K7M4");
+    expect(isPickupCodeFormat("K7M4")).toBe(true);
+    expect(isPickupCodeFormat("A1B2C3D4E5")).toBe(true); // ancien code, encore valable pour les réservations en cours
+    for (const bad of ["K7M", "K7M45", "K0M4", "KIM4", "K7M!", "", "A1B2C3D4E"]) expect(isPickupCodeFormat(bad)).toBe(false);
+  });
+});
+
+describe("relecture d'un panier pour le modifier", () => {
+  it("retrouve produits, quantités et note exactement comme ils ont été saisis", () => {
+    const lines = [{ category: "PAIN" as const, qty: 2.5, unit: "KG" as const }, { category: "VIENNOISERIE" as const, qty: 12, unit: "PIECES" as const }, { category: "AUTRE" as const, qty: 1, unit: "PIECES" as const }];
+    const { contents } = composeBasket(lines, "", "À retirer au comptoir.\nSonner deux fois.");
+    expect(parseBasketLines(contents)).toEqual({ lines, note: "À retirer au comptoir.\nSonner deux fois." });
+  });
+  it("un ancien panier en texte libre devient une simple note", () => {
+    expect(parseBasketLines("Pain de campagne et baguettes du jour.\nÀ retirer au comptoir.")).toEqual({ lines: [], note: "Pain de campagne et baguettes du jour.\nÀ retirer au comptoir." });
+  });
+});

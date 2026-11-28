@@ -20,6 +20,9 @@ export const LIMITS = {
   signupIp: { max: 5, windowSec: 60 * 60 },
   forgotIp: { max: 10, windowSec: 60 * 60 },
   resetIp: { max: 10, windowSec: 60 * 60 },
+  /** Saisie du code de retrait : essais ratés par panier, puis par compte boulangerie */
+  handoverBasket: { max: 5, windowSec: 15 * 60 },
+  handoverUser: { max: 20, windowSec: 15 * 60 },
 } as const satisfies Record<string, Limit>;
 
 const hashKey = (k: string) => createHash("sha256").update(k).digest("hex").slice(0, 32);

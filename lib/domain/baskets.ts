@@ -52,3 +52,29 @@ export function basketCategory(text: string): CategoryCode {
   if (/\bpain|baguette|miche/.test(t)) return "PAIN";
   return /quiche|sandwich|sal[ée]/.test(t) ? "AUTRE" : "PAIN";
 }
+
+/**
+ * Relit le contenu d'un panier composé par `composeBasket` : lignes « Pain : 2 kg », puis une note éventuelle.
+ * Un ancien panier en texte libre n'a pas ces lignes : tout son texte devient la note.
+ */
+export function parseBasketLines(contents: string): { lines: BasketLine[]; note: string } {
+  const labels = Object.fromEntries((Object.keys(PRODUCT_VISUALS) as CategoryCode[]).map((c) => [PRODUCT_VISUALS[c].label, c])) as Record<string, CategoryCode>;
+  const rows = contents.split(/\r?\n/);
+  const lines: BasketLine[] = [];
+  let i = 0;
+  for (; i < rows.length; i++) {
+    const m = /^(.+?) : ([\d\s\u00a0\u202f.,]+) (kg|pièces?)$/.exec(rows[i]);
+    const category = m ? labels[m[1]] : undefined;
+    if (!m || !category) break;
+    const qty = Number(m[2].replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+    if (!Number.isFinite(qty) || qty <= 0 || lines.some((l) => l.category === category)) break;
+    lines.push({ category, qty, unit: m[3] === "kg" ? "KG" : "PIECES" });
+  }
+  if (lines.length === 0) return { lines: [], note: contents.trim() };
+  return { lines, note: rows.slice(i).join("\n").trim() };
+}
+
+/** Jour et heure de Paris d'un instant, pour préremplir le formulaire de modification */
+export function parisParts(instant: Date): { day: string; time: string } {
+  return { day: parisDay(instant), time: parisTime(instant) };
+}

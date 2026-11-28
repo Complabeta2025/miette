@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { parisDay, parisTime } from "../lib/domain/time";
 import { db, login } from "./helpers";
+import { CODE_4, basketItem, publishViaUi } from "./paniers-helpers";
 
 test.skip(process.env.E2E_BASKETS !== "1", "Le parcours exige le mode retrait libre.");
 
@@ -24,23 +24,12 @@ test("un seul compte réserve le panier ; annulation et remise vérifiée en bou
     ]);
     await expect(rider).toHaveURL(/\/paniers$/);
 
-    // Publication depuis l'écran d'origine « Ce soir » : produit, quantité, prix, créneau de retrait
+    // Publication depuis l'écran d'origine « Ce soir » : le panier apparaît aussitôt, sans défilement
     const title = "Panier du quartier";
-    await bakery.waitForLoadState("networkidle");
-    await bakery.getByRole("button", { name: "Plus de Pain" }).click();
-    await expect(bakery.getByRole("button", { name: "Ajouté" })).toBeVisible();
-    await bakery.getByLabel("Nom du panier (facultatif)").fill(title);
-    await bakery.getByLabel(/Informations utiles au retrait/).fill("Pain du jour");
-    await bakery.getByRole("radio", { name: "Vente" }).click();
-    await bakery.getByLabel("Prix du panier en euros").fill("3,50");
-    await bakery.getByRole("radio", { name: "Aujourd’hui" }).click();
-    const today = parisDay(new Date());
-    const startAt = new Date(Date.now() - 60_000);
-    const endAt = new Date(Date.now() + 3_600_000);
-    await bakery.getByLabel("Début du retrait").fill(parisDay(startAt) === today ? parisTime(startAt) : "00:00");
-    await bakery.getByLabel("Fin du retrait").fill(parisDay(endAt) === today ? parisTime(endAt) : "23:59");
-    await bakery.getByRole("button", { name: "Publier le panier" }).click();
-    await expect(bakery.getByText("Panier publié.")).toBeVisible();
+    await publishViaUi(bakery, { title, price: "3,50", note: "Pain du jour" });
+    await expect(bakery.getByText("Panier publié.")).toBeInViewport();
+    await expect(bakery.getByRole("heading", { name: title }).first()).toBeInViewport();
+    await expect(bakery.getByText("Disponible").first()).toBeInViewport();
     await Promise.all([neighbor.reload(), rider.reload()]);
     const reserve = async (page: Page) => {
       await Promise.all([
@@ -63,10 +52,12 @@ test("un seul compte réserve le panier ; annulation et remise vérifiée en bou
     await other.reload();
     await reserve(other);
     const code = await other.getByText("Code à montrer à la boulangerie").locator("strong").innerText();
-    await bakery.reload();
-    await bakery.getByLabel(/Code de retrait/).fill(code);
-    await bakery.getByRole("button", { name: "Confirmer la remise" }).click();
-    await expect(bakery.getByText("Récupéré", { exact: true })).toBeVisible();
+    expect(code).toMatch(CODE_4); // 4 caractères, sans caractères qui se ressemblent
+    await bakery.goto("/boulangerie/paniers");
+    const item = basketItem(bakery, title);
+    await item.getByLabel(/Code de retrait/).fill(code.toLowerCase()); // saisie en minuscules acceptée
+    await item.getByRole("button", { name: "Confirmer la remise" }).click();
+    await expect(item.getByText("Récupéré", { exact: true })).toBeVisible();
     const handedOver = await db.basket.findUniqueOrThrow({ where: { id: owner.id } });
     expect(handedOver.status).toBe("RECUPERE");
     expect(handedOver.pickerId).not.toBe(owner.pickerId);
