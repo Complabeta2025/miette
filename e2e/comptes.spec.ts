@@ -90,3 +90,13 @@ test("une adresse inconnue reçoit la même réponse (pas de fuite d'information
   await page.getByRole("button", { name: "Recevoir le lien" }).click();
   await expect(page.getByText(/Si un compte existe avec cette adresse/)).toBeVisible();
 });
+
+test("la page de connexion explique ce que fait le service et la modalité de paiement", async ({ page }) => {
+  await page.goto("/connexion");
+  await expect(page.getByText(/récupère chaque soir les invendus des boulangeries/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ce que nous faisons" })).toBeVisible();
+  await expect(page.getByText("Vous déclarez en quelques secondes")).toBeVisible();
+  await expect(page.getByText("Un collecteur passe les chercher")).toBeVisible();
+  await expect(page.getByText("Rien n’est jeté")).toBeVisible();
+  await expect(page.getByText(/se règlent en espèces/)).toBeVisible();
+});

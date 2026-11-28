@@ -17,7 +17,7 @@ export function NavLinks({ items, plain = false, root }: { items: NavItem[]; pla
       {items.map((n) => {
         const active = n.href === root ? pathname === root : pathname === n.href || pathname.startsWith(n.href + "/");
         const cls = cn(
-          "whitespace-nowrap border-b-[1.5px] pb-2 pt-1 text-sm font-medium transition-colors duration-300",
+          "whitespace-nowrap border-b-[1.5px] pb-2 pt-1 text-[13px] font-medium transition-colors duration-300 sm:text-sm",
           active ? "border-ink text-ink" : "border-transparent text-mute hover:text-ink",
         );
         return plain ? (

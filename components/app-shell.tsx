@@ -52,7 +52,7 @@ export function AppShell({
           {title}
           {subtitle && <span className="font-medium normal-case tracking-normal"> · {subtitle}</span>}
         </p>
-        <nav aria-label="Navigation principale" className={cn("mx-auto flex gap-6 overflow-x-auto px-5 pt-3", width)}>
+        <nav aria-label="Navigation principale" className={cn("mx-auto flex gap-4 overflow-x-auto px-5 pt-3 sm:gap-6", width)}>
           <NavLinks items={nav} plain={plainLinks} root={nav[0]?.href ?? "/"} />
         </nav>
       </header>

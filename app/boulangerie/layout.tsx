@@ -11,6 +11,7 @@ export default async function BakeryLayout({ children }: { children: React.React
       subtitle={user.name ?? undefined}
       nav={[
         { href: "/boulangerie", label: "Ce soir" },
+        { href: "/boulangerie/prevision", label: "Prévision" },
         { href: "/boulangerie/historique", label: "Historique" },
         { href: "/boulangerie/signaler", label: "Signaler un problème" },
       ]}

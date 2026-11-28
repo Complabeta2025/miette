@@ -46,6 +46,14 @@
   color-scheme: light;
 }
 
+@layer base {
+  /* Dans la couche « base » : les classes utilitaires (ex. focus-visible:outline-none) peuvent la surcharger */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   /* Les assiettes débordent volontairement du cadre : on les coupe au bord de l'écran,
@@ -71,10 +79,6 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
-}
 
 .leaflet-container {
   font: inherit;

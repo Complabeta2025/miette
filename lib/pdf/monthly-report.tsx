@@ -3,7 +3,7 @@ import type { MonthlyReport } from "@/lib/services/reports";
 import { monthLabel } from "@/lib/domain/csv";
 import { CATEGORIES, CATEGORY_LABELS, DESTINATION_TYPE_LABELS } from "@/lib/domain/types";
 import { formatDayShort, TZ } from "@/lib/domain/time";
-import { formatEuros } from "@/lib/domain/pricing";
+import { CASH_SHORT, formatEuros } from "@/lib/domain/pricing";
 
 // Pas de césure automatique des mots
 Font.registerHyphenationCallback((word) => [word]);
@@ -87,6 +87,7 @@ export function MonthlyReportPdf({ r, generatedAt }: { r: MonthlyReport; generat
 
         <View style={s.disclaimer} wrap={false}>
           <Text style={{ fontFamily: "Helvetica-Bold" }}>Document informatif, non fiscal.</Text>
+          {r.salesCents > 0 && <Text>Ventes : {CASH_SHORT.toLowerCase()}, remis en main propre lors de l'enlèvement.</Text>}
           <Text>
             Ce récapitulatif atteste des enlèvements d&apos;invendus réalisés par Loopain auprès de l&apos;établissement, à titre de justificatif
             anti-gaspillage. Il ne constitue pas un reçu fiscal. Les poids sont ceux pesés lors de l&apos;enlèvement. Le CO2e évité est une

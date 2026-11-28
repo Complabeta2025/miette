@@ -10,7 +10,7 @@ import { minutesUntil } from "@/lib/domain/time";
 import { PRODUCT_VISUALS } from "@/lib/products";
 import { compressImage } from "@/lib/client/image";
 import { PhotoField } from "@/components/camera-capture";
-import { centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
+import { CASH_NOTICE, centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
 import { cn } from "@/lib/utils";
 
 type Mode = "DON" | "VENTE";
@@ -260,6 +260,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
             <p className="mt-5 text-sm text-soft">
               Montant des ventes du jour :{" "}
               <b className="text-base font-extrabold text-ink">{formatEuros(declared.reduce((t, c) => t + itemTotal(current.items[c]!), 0))}</b>
+              <span className="mt-1 block text-xs text-mute">{CASH_NOTICE}</span>
             </p>
           )}
         </div>
@@ -387,6 +388,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
           </label>
         )}
       </div>
+      {shown.mode === "VENTE" && <p className="mt-2 text-[11px] leading-relaxed text-mute">{CASH_NOTICE}</p>}
 
       {/* Vignettes */}
       <div className="mt-3 flex items-end gap-1">

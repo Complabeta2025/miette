@@ -126,6 +126,7 @@ model Bakery {
   declarations      PickupDeclaration[]
   stops             PickupStop[]
   issues            Issue[]
+  forecasts         Forecast[]
 }
 
 model Collector {
@@ -276,4 +277,34 @@ model AuditLog {
   hash     String   @unique
 
   @@index([entity, entityId])
+}
+
+/// Météo quotidienne d'un lieu (arrondi à ~1 km : aucune donnée sur la boulangerie n'est envoyée au service météo)
+model WeatherDay {
+  id        String   @id @default(cuid())
+  placeKey  String
+  date      DateTime @db.Date
+  tempMaxC  Float
+  tempMinC  Float
+  precipMm  Float
+  /// "open-meteo" ou "demo"
+  source    String
+  fetchedAt DateTime @default(now())
+
+  @@unique([placeKey, date])
+}
+
+/// Prévision d'invendus conservée pour mesurer, jour après jour, sa vraie précision
+model Forecast {
+  id          String   @id @default(cuid())
+  bakeryId    String
+  bakery      Bakery   @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  predictedKg Float
+  /// Erreur moyenne constatée au moment de la prévision (rétro-test)
+  maeKg       Float?
+  model       String
+  createdAt   DateTime @default(now())
+
+  @@unique([bakeryId, date])
 }

@@ -240,10 +240,11 @@ function CameraDialog({ onClose, onPhoto }: { onClose: () => void; onPhoto: (f: 
   );
 }
 
-/** Champ photo : bouton, miniature et suppression ; ouvre la fenêtre caméra à la demande */
+/** Champ photo : deux choix visibles (caméra ou galerie), miniature et suppression */
 export function PhotoField({ value, onChange, className }: { value: File | null; onChange: (f: File | null) => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const [thumb, setThumb] = useState<string | null>(null);
+  const gallery = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!value) return setThumb(null);
@@ -251,6 +252,14 @@ export function PhotoField({ value, onChange, className }: { value: File | null;
     setThumb(url);
     return () => URL.revokeObjectURL(url);
   }, [value]);
+
+  async function fromGallery(file: File | undefined) {
+    if (!file) return;
+    onChange(await compressImage(file)); // ré-encodage : métadonnées et GPS supprimés
+    if (gallery.current) gallery.current.value = "";
+  }
+
+  const pill = "flex h-12 items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-medium text-soft transition-colors hover:border-ink hover:text-ink";
 
   return (
     <div className={className}>
@@ -262,15 +271,33 @@ export function PhotoField({ value, onChange, className }: { value: File | null;
           <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-ink underline underline-offset-4">
             Reprendre
           </button>
+          <button type="button" onClick={() => gallery.current?.click()} className="text-xs font-semibold text-ink underline underline-offset-4">
+            Galerie
+          </button>
           <button type="button" onClick={() => onChange(null)} className="text-xs font-medium text-mute hover:text-ink" aria-label="Retirer la photo">
             Retirer
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 bg-white text-sm font-medium text-soft transition-colors hover:border-ink hover:text-ink">
-          <Camera className="h-4 w-4" aria-hidden /> Prendre une photo (facultatif)
-        </button>
+        <div className="grid grid-cols-[1.4fr_1fr] gap-2">
+          <button type="button" onClick={() => setOpen(true)} className={pill}>
+            <Camera className="h-4 w-4" aria-hidden /> Prendre une photo
+          </button>
+          <button type="button" onClick={() => gallery.current?.click()} className={pill}>
+            <ImagePlus className="h-4 w-4" aria-hidden /> Galerie
+          </button>
+        </div>
       )}
+      {!value && <p className="mt-1.5 text-center text-[11px] text-mute">Facultatif · JPEG, PNG ou WebP</p>}
+      <input
+        ref={gallery}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Choisir une photo depuis la galerie"
+        onChange={(e) => void fromGallery(e.target.files?.[0])}
+      />
       {open && <CameraDialog onClose={() => setOpen(false)} onPhoto={(f) => onChange(f)} />}
     </div>
   );

@@ -110,10 +110,21 @@ test("aucune caméra sur l'appareil : message clair", async ({ page }) => {
   await expect(page.getByText("Aucune caméra trouvée")).toBeVisible();
 });
 
-test("choix d'une image dans la galerie (repli)", async ({ page }) => {
+test("choix d'une image directement dans la galerie, sans ouvrir la caméra", async ({ page }) => {
+  await login(page, EMAIL);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Plus de Pain" }).click();
+  await expect(page.getByRole("button", { name: "Galerie", exact: true })).toBeVisible();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel("Choisir une photo depuis la galerie").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByAltText("Photo jointe")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("repli galerie depuis la fenêtre caméra", async ({ page }) => {
   await openCamera(page);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-  await page.getByLabel("Choisir une photo dans la galerie").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: png });
+  await page.getByRole("dialog").getByLabel("Choisir une photo dans la galerie").setInputFiles({ name: "test.png", mimeType: "image/png", buffer: png });
   await expect(page.getByAltText("Photo jointe")).toBeVisible();
 });
 

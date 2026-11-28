@@ -15,6 +15,10 @@ export function lineTotalCents(qty: number, unitPriceCents: number): number {
   return Math.round(qty * unitPriceCents);
 }
 
+/** Modalité de règlement unique : en espèces, remis en main propre au moment de l'enlèvement */
+export const CASH_NOTICE = "Paiement en espèces, remis en main propre par le collecteur lors de l’enlèvement.";
+export const CASH_SHORT = "Paiement en espèces à l’enlèvement";
+
 const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 /** 1250 → "12,50 €" */

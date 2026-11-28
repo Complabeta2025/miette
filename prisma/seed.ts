@@ -11,6 +11,7 @@ import { addDays, dayToDate, parisDay, weekdayOfDay } from "../lib/domain/time";
 import { DEFAULT_PIECE_TO_KG, type CategoryCode } from "../lib/domain/types";
 import { toKg } from "../lib/domain/conversion";
 import { lineTotalCents } from "../lib/domain/pricing";
+import { placeKey } from "../lib/domain/weather";
 import { planRoutes } from "../lib/domain/routing";
 import { computeAuditHash, GENESIS_HASH } from "../lib/domain/audit-hash";
 
@@ -96,7 +97,7 @@ async function main() {
   console.log("Nettoyage…");
   // TRUNCATE contourne le trigger ligne par ligne de l'AuditLog (réservé au seed / à l'admin BDD)
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "PasswordResetToken","AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "Forecast","WeatherDay","PasswordResetToken","AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings" RESTART IDENTITY CASCADE`,
   );
 
   await prisma.settings.create({
@@ -151,6 +152,21 @@ async function main() {
   const today = parisDay();
   const overloadDay = addDays(today, -9); // journée chargée pour illustrer l'alerte de capacité
 
+  // Météo de démonstration : synthétique (source « demo »), remplacée par la vraie météo dès qu'elle est disponible
+  const wxByDay = new Map<string, { tempMaxC: number; precipMm: number }>();
+  for (let i = HISTORY_DAYS + 2, k = 0; i >= -2; i--, k++) {
+    const day = addDays(today, -i);
+    const precipMm = rand() < 0.4 ? r1(between(0.5, 12)) : 0;
+    const tempMaxC = r1(9 + 4 * Math.sin(k / 6) + between(-2, 2));
+    wxByDay.set(day, { tempMaxC, precipMm });
+  }
+  const keys = [...new Set(bakeries.map((b) => placeKey(b.lat, b.lng)))];
+  await prisma.weatherDay.createMany({
+    data: keys.flatMap((key) =>
+      [...wxByDay.entries()].map(([day, w]) => ({ placeKey: key, date: dayToDate(day), tempMaxC: w.tempMaxC, tempMinC: r1(w.tempMaxC - 5), precipMm: w.precipMm, source: "demo" })),
+    ),
+  });
+
   console.log(`Historique de ${HISTORY_DAYS} jours…`);
   for (let i = HISTORY_DAYS; i >= 0; i--) {
     const day = addDays(today, -i);
@@ -174,7 +190,10 @@ async function main() {
         continue;
       }
 
-      let total = b.base * WEEKDAY_FACTOR[wd] * between(0.75, 1.25);
+      // Données fictives : un peu moins d'invendus quand il pleut ou fait froid (effet léger, bruité)
+      const wx = wxByDay.get(day)!;
+      const wxFactor = 1 - 0.012 * Math.min(wx.precipMm, 12) + 0.008 * (wx.tempMaxC - 10);
+      let total = b.base * WEEKDAY_FACTOR[wd] * wxFactor * between(0.75, 1.25);
       if (day === overloadDay) total *= 1.9;
       const cats = splitCategories(total);
       const declared: { category: CategoryCode; kg: number }[] = [];

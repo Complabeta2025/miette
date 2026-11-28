@@ -212,6 +212,32 @@ Les distances viennent d'OSRM si `OSRM_URL` est défini, sinon du calcul haversi
 - Visuels produits dans `public/images/produits/` (pain, viennoiseries, pâtisseries, autre) : série homogène créée pour le projet (même assiette, même angle, même lumière, fond transparent). Ils peuvent être remplacés par des photos réelles des boulangeries partenaires en gardant le même cadrage (assiette centrée, vue de dessus, PNG/WebP transparent, carré).
 - Le nom du produit est centralisé dans `lib/brand.ts`.
 
+## Prévision des invendus
+
+Chaque boulangerie dispose d'une page **Prévision** : invendus attendus pour le prochain jour d'ouverture (arrondis au demi-kilo), fourchette probable, explication chiffrée, répartition par catégorie et réduction de production suggérée (prudente : 80 % de l'excédent attendu au-delà de 0,5 kg).
+
+**Signaux utilisés** : jour de la semaine, tendance des dernières semaines, température maximale, pluie, jours fériés (calculés hors ligne), veilles de fériés et ponts. Le poids pesé par le collecteur sert de vérité de terrain, à défaut l'estimation déclarée.
+
+**Trois modèles mis en concurrence** (`lib/domain/forecast.ts`) : habitudes de la semaine, habitudes + tendance, habitudes + tendance + régression ridge sur la météo et le calendrier. Chaque jour récent est re-prédit « pas à pas » avec les seules données qui le précédaient ; on garde le modèle qui se trompe le moins, et à égalité le plus simple.
+
+**La précision affichée est mesurée, jamais promise.** L'objectif est une erreur moyenne d'au plus **0,5 kg** ; l'écran indique l'erreur réellement constatée et n'annonce « objectif atteint » que si elle est tenue sur au moins 7 jours de rétro-test. Chaque prévision affichée est enregistrée (`Forecast`), ce qui permet de comparer ensuite aux invendus réels (*Admin → Prévisions*).
+
+> ⚠️ **À savoir sur l'objectif de ±0,5 kg** : sur des données synthétiques très propres (bruit de ±0,35 kg), le calcul atteint l'objectif avec environ 6 mois d'historique, pas avant (tests dans `tests/forecast.test.ts`). Sur de vraies données, plus bruitées, l'erreur sera plus élevée au début. Il faut au minimum 14 jours de déclarations avant qu'une prévision soit proposée. Les données de démonstration (30 jours fictifs, avec une météo fictive) ne permettent pas d'atteindre l'objectif : c'est volontaire, la démonstration ne doit pas flatter la précision.
+
+**Météo** : [Open-Meteo](https://open-meteo.com) (gratuit, sans clé, sans traceur). Seule la position de la boulangerie arrondie à environ 1 km est envoyée. `WEATHER_PROVIDER=off` coupe tout appel réseau : le modèle se rabat alors sur les habitudes. En développement, la météo de la démo est synthétique (`source = demo`) et remplacée par la vraie dès qu'elle est disponible.
+
+**Mise à jour quotidienne** : appeler `/api/cron/previsions` (même secret `CRON_SECRET` que les rappels) en fin d'après-midi.
+
+**Pistes pour aller plus loin** : vacances scolaires (zone C pour Paris), événements locaux (marchés, matchs), production réelle déclarée chaque jour (pour recommander une quantité exacte à produire), précision par catégorie.
+
+## Paiement et ventes
+
+Pour chaque catégorie, la boulangerie choisit **don gratuit** ou **vente** (prix au kilo ou à la pièce). Le règlement se fait **uniquement en espèces, remis en main propre par le collecteur lors de l'enlèvement** : c'est indiqué au boulanger au moment de saisir un prix, au collecteur (« à remettre en espèces ») et sur le récapitulatif PDF. L'appli ne gère ni paiement en ligne ni suivi de la remise des espèces ; les montants sont des montants déclarés, présentés à titre indicatif et sans valeur de facture.
+
+## Photos
+
+La photo d'une déclaration ou d'un enlèvement peut être **prise avec la caméra** du téléphone (la caméra ne s'ouvre qu'après un clic sur « Autoriser la caméra », l'écran explique pourquoi, elle s'éteint dès la photo prise ou la fenêtre fermée) ou **choisie dans la galerie**. Dans les deux cas, la photo est ré-encodée avant l'envoi : métadonnées et position GPS sont supprimées. La caméra exige une connexion sécurisée (https ; `localhost` convient en développement).
+
 ## RGPD et données personnelles
 
 - Minimum de données : nom, email et téléphone professionnels du contact de la boulangerie, nom et email des collecteurs. Aucune donnée client final.

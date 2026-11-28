@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireCollector } from "@/lib/session";
 import { stopDetail } from "@/lib/services/collector";
 import { formatKg } from "@/lib/domain/conversion";
-import { formatEuros } from "@/lib/domain/pricing";
+import { CASH_SHORT, formatEuros } from "@/lib/domain/pricing";
 import { CATEGORY_LABELS, STOP_STATUS_LABELS, UNIT_LABELS, type CategoryCode } from "@/lib/domain/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -66,9 +66,12 @@ export default async function StopPage({ params }: { params: Promise<{ id: strin
               </ul>
             )}
             {declarations.some((d) => d.mode === "VENTE") && (
-              <p className="mt-2 text-sm font-semibold">
-                À régler à la boulangerie : {formatEuros(declarations.reduce((t, d) => t + (d.mode === "VENTE" ? d.totalPriceCents ?? 0 : 0), 0))}
-              </p>
+              <div className="mt-3 rounded-xl bg-chip px-3 py-2 text-chip-ink">
+                <p className="text-sm font-semibold">
+                  À remettre en espèces à la boulangerie : {formatEuros(declarations.reduce((t, d) => t + (d.mode === "VENTE" ? d.totalPriceCents ?? 0 : 0), 0))}
+                </p>
+                <p className="text-xs">{CASH_SHORT} : prévoyez la monnaie.</p>
+              </div>
             )}
           </div>
         </CardContent>

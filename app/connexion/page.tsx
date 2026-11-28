@@ -12,6 +12,12 @@ import { ClearPageCache } from "@/components/pwa";
 
 export const metadata = { title: "Connexion" };
 
+const STEPS = [
+  { title: "Vous déclarez en quelques secondes", text: "Chaque soir, avant l’heure limite, la boulangerie indique ses invendus : pain, viennoiseries, pâtisseries… ou « rien aujourd’hui »." },
+  { title: "Un collecteur passe les chercher", text: "Une tournée à vélo-cargo, entre 17 h 30 et 19 h 30. Pesée, température et contrôle visuel sont notés pour la traçabilité." },
+  { title: "Rien n’est jeté", text: "Les invendus sont donnés à des associations, vendus à prix réduit, ou transformés (chapelure, croûtons, méthanisation)." },
+] as const;
+
 const SLIDES = [
   { image: PRODUCT_VISUALS.PAIN.image, bold: "Pain", light: "de la veille" },
   { image: PRODUCT_VISUALS.VIENNOISERIE.image, bold: "Croissants", light: "du matin" },
@@ -39,7 +45,7 @@ export default async function LoginPage() {
         <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
       </h1>
       <p className="mb-8 mt-3 text-sm leading-relaxed text-soft">
-        Déclarez vos invendus du soir en quelques secondes. Ils trouveront une seconde vie.
+        {BRAND.name} récupère chaque soir les invendus des boulangeries pour leur donner une seconde vie&nbsp;: dons, vente à prix réduit ou transformation.
       </p>
       <LoginForm />
       <div className="mt-6 flex items-center justify-between text-sm">
@@ -50,6 +56,28 @@ export default async function LoginPage() {
           Créer un compte
         </Link>
       </div>
+
+      <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
+        <h2 id="ce-que-nous-faisons" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
+          Ce que nous faisons
+        </h2>
+        <ol className="mt-5 space-y-5">
+          {STEPS.map((st, i) => (
+            <li key={st.title} className="flex gap-4">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-xs font-bold text-chip-ink" aria-hidden>
+                {i + 1}
+              </span>
+              <span className="text-sm leading-relaxed text-soft">
+                <b className="block font-semibold text-ink">{st.title}</b>
+                {st.text}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
+          Inscription gratuite pour les boulangeries. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
+        </p>
+      </section>
     </main>
   );
 }
