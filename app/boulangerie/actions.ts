@@ -10,7 +10,7 @@ import { DeclarationError, saveDeclaration } from "@/lib/services/declarations";
 import { savePhoto, UploadError } from "@/lib/storage";
 import { dayToDate, parisDay } from "@/lib/domain/time";
 import { ISSUE_TYPE_LABELS } from "@/lib/domain/types";
-import { appUrl, sendEmail } from "@/lib/notifications";
+import { appUrl, queueEmail } from "@/lib/notifications";
 import { addClosure, ClosureError, removeClosure } from "@/lib/services/closures";
 import { z } from "zod";
 
@@ -59,10 +59,11 @@ export async function reportIssue(_prev: ActionResult | null, fd: FormData): Pro
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", active: true }, select: { email: true } });
   await Promise.all(
     admins.map((a) =>
-      sendEmail({
+      queueEmail({
+        kind: "issue-admin",
         to: a.email,
-        subject: `[Loopain] Signalement — ${bakery.name} : ${ISSUE_TYPE_LABELS[issue.type]}`,
-        text: `${bakery.name} signale : ${ISSUE_TYPE_LABELS[issue.type]}\n\n${issue.message}\n\n${appUrl("/admin/signalements")}`,
+        dedupeKey: `issue:${issue.id}`,
+        data: { bakeryName: bakery.name, type: ISSUE_TYPE_LABELS[issue.type], message: issue.message, url: appUrl("/admin/signalements") },
       }),
     ),
   );

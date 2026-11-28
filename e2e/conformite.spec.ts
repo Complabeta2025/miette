@@ -80,6 +80,7 @@ test("CGU : un compte sans acceptation à jour est bloqué jusqu'à acceptation,
 });
 
 test("inscription : les CGU sont une case distincte, leur version est enregistrée", async ({ page }) => {
+  await db.rateLimitHit.deleteMany({});
   const email = `cgu-${Date.now()}@exemple.fr`;
   await page.goto("/inscription");
   await page.waitForLoadState("networkidle");

@@ -352,3 +352,39 @@ model RateLimitHit {
   @@id([key, windowStart])
   @@index([windowStart])
 }
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  BOUNCED
+  SUPPRESSED
+}
+
+/// File d'envoi des e-mails transactionnels : une ligne par événement et destinataire (dédupliquée)
+model EmailOutbox {
+  id            String      @id @default(cuid())
+  dedupeKey     String      @unique
+  kind          String
+  to            String
+  subject       String
+  text          String
+  html          String
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  lastError     String?
+  nextAttemptAt DateTime    @default(now())
+  providerId    String?
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([status, nextAttemptAt])
+  @@index([providerId])
+}
+
+/// Adresses à ne plus contacter (rebond définitif ou plainte)
+model EmailSuppression {
+  email     String   @id
+  reason    String
+  createdAt DateTime @default(now())
+}

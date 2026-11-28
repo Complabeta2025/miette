@@ -6,7 +6,7 @@ import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
 import { BRAND } from "@/lib/brand";
 import { geocode } from "@/lib/geocode";
-import { appUrl, sendEmail } from "@/lib/notifications";
+import { appUrl, queueEmail } from "@/lib/notifications";
 import { hashToken, isTokenUsable, newResetToken, RESET_MAX_PER_HOUR, RESET_TOKEN_TTL_MINUTES } from "@/lib/domain/tokens";
 import { getSettings } from "./settings";
 
@@ -32,11 +32,7 @@ export async function requestPasswordReset(email: string, now = new Date()): Pro
     });
     await appendAudit(tx, { actorId: user.id, action: "REINITIALISATION_DEMANDEE", entity: "User", entityId: user.id });
   });
-  await sendEmail({
-    to: user.email,
-    subject: `${BRAND.name} — réinitialiser votre mot de passe`,
-    text: `Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable ${RESET_TOKEN_TTL_MINUTES} minutes) :\n${appUrl(`/reinitialiser?token=${token}`)}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.\n\nL'équipe ${BRAND.name}`,
-  });
+  await queueEmail({ kind: "password-reset", to: user.email, dedupeKey: `reset:${hash}`, data: { url: appUrl(`/reinitialiser?token=${token}`) } });
 }
 
 /** Vérifie qu'un lien de réinitialisation est encore valable (pour l'affichage de la page) */
@@ -86,6 +82,7 @@ export async function signupBakery(input: SignupInput): Promise<void> {
   ]);
   const passwordHash = await bcrypt.hash(input.password, 10);
 
+  let createdBakeryId = "";
   try {
     await prisma.$transaction(async (tx) => {
       const bakery = await tx.bakery.create({
@@ -104,6 +101,7 @@ export async function signupBakery(input: SignupInput): Promise<void> {
           pendingApproval: true,
         },
       });
+      createdBakeryId = bakery.id;
       const user = await tx.user.create({
         data: { email: input.email, name: input.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash, active: false, termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() },
       });
@@ -123,17 +121,15 @@ export async function signupBakery(input: SignupInput): Promise<void> {
   }
 
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", active: true }, select: { email: true } });
+  const key = `signup:${createdBakeryId}`;
   await Promise.all([
-    sendEmail({
-      to: input.email,
-      subject: `${BRAND.name} — demande d'inscription reçue`,
-      text: `Bonjour ${input.contactName},\n\nNous avons bien reçu l'inscription de « ${input.bakeryName} ». Notre équipe vérifie votre adresse et votre créneau de passage, puis active votre compte. Vous recevrez un e-mail de confirmation.\n\nL'équipe ${BRAND.name}`,
-    }),
+    queueEmail({ kind: "signup-received", to: input.email, dedupeKey: key, data: { contactName: input.contactName, bakeryName: input.bakeryName } }),
     ...admins.map((a) =>
-      sendEmail({
+      queueEmail({
+        kind: "signup-admin",
         to: a.email,
-        subject: `${BRAND.name} — nouvelle inscription : ${input.bakeryName}`,
-        text: `${input.bakeryName} (${input.postalCode} ${input.city}) demande à rejoindre ${BRAND.name}.\nContact : ${input.contactName} · ${input.email}${input.phone ? ` · ${input.phone}` : ""}\n\nÀ valider ici : ${appUrl("/admin/boulangeries")}`,
+        dedupeKey: key,
+        data: { bakeryName: input.bakeryName, postalCode: input.postalCode, city: input.city, contactName: input.contactName, email: input.email, phone: input.phone ?? "", url: appUrl("/admin/boulangeries") },
       }),
     ),
   ]);

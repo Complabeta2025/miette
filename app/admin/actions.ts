@@ -14,7 +14,7 @@ import type { FormResult } from "@/components/admin/action-form";
 import { CATEGORIES } from "@/lib/domain/types";
 import { dayToDate } from "@/lib/domain/time";
 import { geocode } from "@/lib/geocode";
-import { appUrl, sendEmail } from "@/lib/notifications";
+import { appUrl, queueEmail } from "@/lib/notifications";
 import { BRAND } from "@/lib/brand";
 
 const fail = (message: string): FormResult => ({ ok: false, message });
@@ -66,10 +66,11 @@ export async function approveBakery(_p: FormResult | null, fd: FormData): Promis
   });
   await Promise.all(
     b.users.map((u) =>
-      sendEmail({
+      queueEmail({
+        kind: "account-activated",
         to: u.email,
-        subject: `${BRAND.name} — votre compte est activé`,
-        text: `Bonjour,\n\nVotre boulangerie « ${b.name} » est maintenant inscrite sur ${BRAND.name}. Vous pouvez vous connecter : ${appUrl("/connexion")}\n\nL'équipe ${BRAND.name}`,
+        dedupeKey: `activated:${id}`,
+        data: { contactName: b.contactName ?? "", bakeryName: b.name, cutoff: b.declarationCutoff.replace(":", " h "), windowStart: b.pickupWindowStart.replace(":", " h "), windowEnd: b.pickupWindowEnd.replace(":", " h "), url: appUrl("/connexion") },
       }),
     ),
   );
@@ -226,7 +227,17 @@ export async function moveStopAction(_p: FormResult | null, fd: FormData): Promi
 export async function cancelStopAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
   const admin = await requireRole("ADMIN");
   try {
-    await cancelStop(String(fd.get("stopId")), admin.id);
+    const stopId = String(fd.get("stopId"));
+    await cancelStop(stopId, admin.id);
+    const stop = await prisma.pickupStop.findUnique({ where: { id: stopId }, include: { bakery: true } });
+    if (stop?.bakery.email) {
+      await queueEmail({
+        kind: "route-change",
+        to: stop.bakery.email,
+        dedupeKey: `stop-cancel:${stopId}`,
+        data: { title: "Votre passage de ce soir est annulé", message: `Nous ne pourrons pas passer chez « ${stop.bakery.name} » ce soir (capacité du véhicule). Gardez vos invendus : nous vous contactons pour convenir d’une solution.`, url: appUrl("/boulangerie") },
+      });
+    }
   } catch (e) {
     if (e instanceof PlanError) return fail(e.message);
     throw e;
@@ -255,7 +266,13 @@ export async function applyCorrectionAction(_p: FormResult | null, fd: FormData)
     if (v !== null && String(v).trim() !== "") quantities[c] = Number(String(v).replace(",", "."));
   }
   try {
-    await applyCorrection({ issueId: String(fd.get("id")), adminId: admin.id, quantities });
+    const issueId = String(fd.get("id"));
+    const done = await applyCorrection({ issueId, adminId: admin.id, quantities });
+    const issue = await prisma.issue.findUnique({ where: { id: issueId }, include: { bakery: true } });
+    if (issue?.bakery.email) {
+      const detail = Object.entries(done.changes).map(([c, v]) => `${c} : ${v.from} → ${v.to}`).join(" ; ") || "Aucune quantité modifiée.";
+      await queueEmail({ kind: "correction-applied", to: issue.bakery.email, dedupeKey: `correction:${issueId}`, data: { day: issue.date.toISOString().slice(0, 10), detail, url: appUrl("/boulangerie/historique") } });
+    }
   } catch (e) {
     if (e instanceof DeclarationError) return fail(e.message);
     throw e;

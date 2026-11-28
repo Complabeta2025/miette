@@ -102,7 +102,7 @@ async function main() {
   console.log("Nettoyage…");
   // TRUNCATE contourne le trigger ligne par ligne de l'AuditLog (réservé au seed / à l'admin BDD)
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "Forecast","WeatherDay","PasswordResetToken","AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "Forecast","WeatherDay","PasswordResetToken","AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings","BakeryClosure","RateLimitHit","EmailOutbox","EmailSuppression" RESTART IDENTITY CASCADE`,
   );
 
   await prisma.settings.create({

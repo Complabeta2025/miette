@@ -1,19 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import path from "node:path";
+import { lastMailTo as mockMailTo } from "./mock-resend";
 import { db, login, PASSWORD } from "./helpers";
 
-/** Dernier e-mail (stub local) envoyé à une adresse */
-function lastMailTo(email: string): string {
-  const dir = path.join(process.cwd(), ".mail-outbox");
-  const files = readdirSync(dir)
-    .filter((f) => f.endsWith(`${email}.txt`))
-    .map((f) => path.join(dir, f))
-    .sort((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
-  return readFileSync(files.at(-1)!, "utf8");
-}
 
 test("inscription d'une boulangerie, validation par l'admin, puis connexion", async ({ page }) => {
+  await db.rateLimitHit.deleteMany({});
   const email = `bonpain-${Date.now()}@exemple.fr`;
   await page.goto("/connexion");
   await page.getByRole("link", { name: "Rejoindre le pilote" }).click();
@@ -60,7 +51,7 @@ test("mot de passe oublié : lien par e-mail, nouveau mot de passe, lien à usag
   await page.getByRole("button", { name: "Recevoir le lien" }).click();
   await expect(page.getByText(/Si un compte existe avec cette adresse/)).toBeVisible();
 
-  const link = /https?:\/\/\S+\/reinitialiser\?token=[\w-]+/.exec(lastMailTo(email))![0];
+  const link = /https?:\/\/\S+\/reinitialiser\?token=[\w-]+/.exec((await mockMailTo(email)).text)![0];
   const url = new URL(link);
   await page.goto(url.pathname + url.search);
   await page.waitForLoadState("networkidle");
