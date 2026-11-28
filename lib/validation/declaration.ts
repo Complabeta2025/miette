@@ -53,7 +53,7 @@ export const signupSchema = z.object({
   phone: z.string().trim().max(30).optional().transform((v) => v || null),
   email: z.string().trim().toLowerCase().email("Adresse e-mail invalide."),
   password,
-  consent: z.literal("on", { message: "Merci d'accepter les conditions d'utilisation des données." }),
+  terms: z.literal("on", { message: "Merci d'accepter les conditions générales d'utilisation." }),
 });
 
 export const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email("Adresse e-mail invalide.") });

@@ -1,3 +1,4 @@
+import { LegalFooter } from "@/components/legal/legal-footer";
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 
@@ -30,6 +31,7 @@ export function AuthFrame({ title, lead, children, image }: { title: React.React
               Retour à la connexion
             </Link>
           </p>
+          <LegalFooter className="-mx-6 mt-8 lg:mx-0 lg:px-0" />
         </div>
       </div>
     </main>

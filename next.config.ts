@@ -20,8 +20,12 @@ const nextConfig: NextConfig = {
       // Force le HTTPS (la caméra n'est d'ailleurs disponible que sur une connexion sécurisée)
       ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
     ];
+    const noindex = { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" };
+    // Hors production (préproduction, recette) : aucune indexation ; en production : espaces privés jamais indexés
+    const privateSpaces = ["/boulangerie/:path*", "/collecteur/:path*", "/admin/:path*", "/api/:path*", "/compte/:path*", "/reinitialiser/:path*"];
     return [
-      { source: "/:path*", headers: security },
+      { source: "/:path*", headers: [...security, ...(process.env.APP_ENV === "production" ? [] : [noindex])] },
+      ...privateSpaces.map((source) => ({ source, headers: [noindex] })),
       {
         source: "/sw.js",
         headers: [

@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from "@/lib/legal";
 import "server-only";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
@@ -104,14 +105,14 @@ export async function signupBakery(input: SignupInput): Promise<void> {
         },
       });
       const user = await tx.user.create({
-        data: { email: input.email, name: input.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash, active: false },
+        data: { email: input.email, name: input.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash, active: false, termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() },
       });
       await appendAudit(tx, {
         actorId: user.id,
         action: "INSCRIPTION_DEMANDEE",
         entity: "Bakery",
         entityId: bakery.id,
-        payload: { name: bakery.name, postalCode: bakery.postalCode, geocoded: !!place },
+        payload: { name: bakery.name, postalCode: bakery.postalCode, geocoded: !!place, termsVersion: LEGAL_VERSION },
       });
     });
   } catch (e) {

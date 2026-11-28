@@ -58,14 +58,14 @@ describe("jetons de réinitialisation", () => {
 });
 
 describe("inscription et nouveau mot de passe", () => {
-  const ok = { bakeryName: "Au Bon Grain", address: "3 rue Keller", postalCode: "75011", city: "Paris", contactName: "Léa M.", email: "Lea@Exemple.fr", password: "motdepasse", consent: "on" };
+  const ok = { bakeryName: "Au Bon Grain", address: "3 rue Keller", postalCode: "75011", city: "Paris", contactName: "Léa M.", email: "Lea@Exemple.fr", password: "motdepasse", terms: "on" };
   it("accepte une inscription complète (email normalisé)", () => {
     const r = signupSchema.safeParse(ok);
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.email).toBe("lea@exemple.fr");
   });
-  it("refuse sans consentement, mot de passe court ou code postal invalide", () => {
-    expect(signupSchema.safeParse({ ...ok, consent: undefined }).success).toBe(false);
+  it("refuse sans acceptation des CGU, mot de passe court ou code postal invalide", () => {
+    expect(signupSchema.safeParse({ ...ok, terms: undefined }).success).toBe(false);
     expect(signupSchema.safeParse({ ...ok, password: "court" }).success).toBe(false);
     expect(signupSchema.safeParse({ ...ok, postalCode: "7501" }).success).toBe(false);
   });

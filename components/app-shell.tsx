@@ -2,6 +2,7 @@ import { signOut } from "@/auth";
 import { Logo } from "@/components/brand/logo";
 import { NavLinks, type NavItem } from "@/components/nav-links";
 import { cn } from "@/lib/utils";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
 export type { NavItem };
 
@@ -60,6 +61,7 @@ export function AppShell({
       <main id="contenu" className={cn("mx-auto px-5 py-6 sm:px-8 lg:px-12 lg:py-10", width)}>
         {children}
       </main>
+      <LegalFooter className="mt-8" />
     </div>
   );
 }

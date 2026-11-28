@@ -84,6 +84,9 @@ model User {
   bakery       Bakery?    @relation(fields: [bakeryId], references: [id])
   collector    Collector?
   active       Boolean    @default(true)
+  /// Version des CGU acceptée et date d'acceptation (distinct des choix de cookies)
+  termsVersion    String?
+  termsAcceptedAt DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   resetTokens  PasswordResetToken[]
@@ -338,4 +341,14 @@ model BakeryClosure {
   createdAt   DateTime @default(now())
 
   @@unique([bakeryId, date])
+}
+
+/// Compteurs de limitation des tentatives (connexion, inscription, réinitialisation), par fenêtre
+model RateLimitHit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
 }

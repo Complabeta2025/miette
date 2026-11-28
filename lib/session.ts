@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "./db";
 import type { AppRole } from "./auth-rules";
+import { LEGAL_VERSION } from "./legal";
 
 /** Session dont le compte n'existe plus (base réinitialisée) ou a été désactivé */
 export const EXPIRED_SESSION_URL = "/api/session-expiree";
@@ -18,9 +19,11 @@ export async function requireRole(role: AppRole) {
   if (session.user.role !== role) redirect("/");
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { active: true, role: true, bakeryId: true, collector: { select: { id: true, active: true } } },
+    select: { active: true, role: true, bakeryId: true, termsVersion: true, collector: { select: { id: true, active: true } } },
   });
   if (!dbUser || !dbUser.active || dbUser.role !== role) redirect(EXPIRED_SESSION_URL);
+  // Nouvelle version des CGU : acceptation obligatoire avant d'utiliser l'application
+  if (dbUser.termsVersion !== LEGAL_VERSION) redirect("/compte/cgu");
   return {
     ...session.user,
     bakeryId: dbUser.bakeryId,
@@ -48,9 +51,9 @@ export async function currentUserWithRole(role: AppRole) {
   if (!session?.user || session.user.role !== role) return null;
   const dbUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { active: true, role: true, bakeryId: true, collector: { select: { id: true, active: true } } },
+    select: { active: true, role: true, bakeryId: true, termsVersion: true, collector: { select: { id: true, active: true } } },
   });
-  if (!dbUser || !dbUser.active || dbUser.role !== role) return null;
+  if (!dbUser || !dbUser.active || dbUser.role !== role || dbUser.termsVersion !== LEGAL_VERSION) return null;
   return { ...session.user, bakeryId: dbUser.bakeryId, collectorId: dbUser.collector?.active ? dbUser.collector.id : null };
 }
 

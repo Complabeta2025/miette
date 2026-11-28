@@ -16,7 +16,7 @@ function lastMailTo(email: string): string {
 test("inscription d'une boulangerie, validation par l'admin, puis connexion", async ({ page }) => {
   const email = `bonpain-${Date.now()}@exemple.fr`;
   await page.goto("/connexion");
-  await page.getByRole("link", { name: "Créer un compte" }).click();
+  await page.getByRole("link", { name: "Rejoindre le pilote" }).click();
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Nom de la boulangerie").fill("Au Bon Grain e2e");
   await page.getByLabel("Adresse").fill("3 rue Keller");
@@ -93,10 +93,11 @@ test("une adresse inconnue reçoit la même réponse (pas de fuite d'information
 
 test("la page de connexion explique ce que fait le service et la modalité de paiement", async ({ page }) => {
   await page.goto("/connexion");
-  await expect(page.getByText(/récupère chaque soir les invendus des boulangeries/)).toBeVisible();
+  await expect(page.getByText(/Déclarez vos invendus avant 17\s*h\./)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ce que nous faisons" })).toBeVisible();
-  await expect(page.getByText("Vous déclarez en quelques secondes")).toBeVisible();
-  await expect(page.getByText("Un collecteur passe les chercher")).toBeVisible();
-  await expect(page.getByText("Rien n’est jeté")).toBeVisible();
+  await expect(page.getByText("Vous déclarez avant 17 h")).toBeVisible();
+  await expect(page.getByText(/Un collecteur passe entre 17 h 30 et 19 h 30/)).toBeVisible();
+  await expect(page.getByText("Chaque collecte est tracée")).toBeVisible();
+  await expect(page.getByText("Rien n’est jeté")).toHaveCount(0);
   await expect(page.getByText(/se règlent en espèces/)).toBeVisible();
 });

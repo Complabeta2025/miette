@@ -47,8 +47,11 @@ export function SignupForm() {
         </div>
       </fieldset>
       <label className="flex items-start gap-3 text-xs leading-relaxed text-soft">
-        <input type="checkbox" name="consent" required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]" />
-        J’accepte que ces informations soient utilisées uniquement pour organiser la collecte de mes invendus. Aucune revente, aucun traceur publicitaire.
+        <input type="checkbox" name="terms" required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-ink)]" />
+        <span>
+          J’ai lu et j’accepte les <a href="/cgu" className="font-semibold text-ink underline">conditions générales d’utilisation</a>. Mes informations servent uniquement à organiser la collecte :
+          voir la <a href="/confidentialite" className="font-semibold text-ink underline">politique de confidentialité</a>.
+        </span>
       </label>
       {state && !state.ok && <Alert variant="danger">{state.message}</Alert>}
       <SubmitPill pending={pending} label="Créer mon compte" pendingLabel="Envoi…" />

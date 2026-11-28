@@ -9,13 +9,14 @@ import { LoginForm } from "./login-form";
 import { Logo } from "@/components/brand/logo";
 import { PlateCarousel } from "@/components/brand/plate-carousel";
 import { ClearPageCache } from "@/components/pwa";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
 export const metadata = { title: "Connexion" };
 
 const STEPS = [
-  { title: "Vous déclarez en quelques secondes", text: "Chaque soir, avant l’heure limite, la boulangerie indique ses invendus : pain, viennoiseries, pâtisseries… ou « rien aujourd’hui »." },
-  { title: "Un collecteur passe les chercher", text: "Une tournée à vélo-cargo, entre 17 h 30 et 19 h 30. Pesée, température et contrôle visuel sont notés pour la traçabilité." },
-  { title: "Rien n’est jeté", text: "Les invendus sont donnés à des associations, vendus à prix réduit, ou transformés (chapelure, croûtons, méthanisation)." },
+  { title: "Vous déclarez avant 17 h", text: "Chaque jour, la boulangerie indique ses invendus en quelques secondes : pain, viennoiseries, pâtisseries… ou « rien à remettre aujourd’hui »." },
+  { title: "Un collecteur passe entre 17 h 30 et 19 h 30", text: "La tournée se fait à vélo-cargo dans le 11e arrondissement de Paris et alentours. Chaque lot est pesé, avec contrôle de l’état et de la température." },
+  { title: "Chaque collecte est tracée", text: "Don ou vente à prix réduit réglée en espèces, avec l’historique des poids, des motifs et des montants. Les horaires exacts de votre boutique sont affichés dans votre espace." },
 ] as const;
 
 const SLIDES = [
@@ -48,7 +49,7 @@ export default async function LoginPage() {
             <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
           </h1>
           <p className="mb-8 mt-3 text-sm leading-relaxed text-soft lg:mb-0 lg:mt-5 lg:max-w-xl lg:text-base">
-            {BRAND.name} récupère chaque soir les invendus des boulangeries pour leur donner une seconde vie&nbsp;: dons, vente à prix réduit ou transformation.
+            Déclarez vos invendus avant 17&nbsp;h. {BRAND.name} les récupère entre 17&nbsp;h&nbsp;30 et 19&nbsp;h&nbsp;30, à Paris 11<sup>e</sup> et alentours.
           </p>
         </div>
       </div>
@@ -63,7 +64,7 @@ export default async function LoginPage() {
               Mot de passe oublié&nbsp;?
             </Link>
             <Link href="/inscription" className="font-semibold text-ink underline underline-offset-4">
-              Créer un compte
+              Rejoindre le pilote
             </Link>
           </div>
 
@@ -85,9 +86,10 @@ export default async function LoginPage() {
               ))}
             </ol>
             <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
-              Inscription gratuite pour les boulangeries. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
+              Pilote gratuit pour les boulangeries, sur demande et après validation de l’adresse. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
             </p>
           </section>
+          <LegalFooter className="-mx-6 mt-10 lg:mx-0 lg:px-0" />
         </div>
       </div>
     </main>

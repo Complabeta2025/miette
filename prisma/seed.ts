@@ -19,6 +19,11 @@ const prisma = new PrismaClient();
 export const DEMO_PASSWORD = "miette2026";
 const HISTORY_DAYS = 30;
 /** Boulangeries de démo qui vendent (à prix réduit) au lieu de donner */
+import { LEGAL_VERSION } from "../lib/legal";
+
+/** Comptes de démonstration : CGU courantes déjà acceptées (les vrais comptes les acceptent à la première connexion) */
+const TERMS = { termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() };
+
 const SELLERS = ["petrin@miette.test", "oberkampf@miette.test"];
 
 // Générateur pseudo-aléatoire déterministe (données reproductibles)
@@ -114,10 +119,10 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const admin = await prisma.user.create({
-    data: { email: "admin@miette.test", name: "Admin Loopain", role: "ADMIN", passwordHash },
+    data: { email: "admin@miette.test", name: "Admin Loopain", role: "ADMIN", passwordHash, ...TERMS },
   });
   const collectorUser = await prisma.user.create({
-    data: { email: "collecteur@miette.test", name: "Léo (collecteur)", role: "COLLECTOR", passwordHash },
+    data: { email: "collecteur@miette.test", name: "Léo (collecteur)", role: "COLLECTOR", passwordHash, ...TERMS },
   });
   const collector = await prisma.collector.create({
     data: { userId: collectorUser.id, transportMode: "VELO_CARGO", capacityKg: 80 },
@@ -144,7 +149,7 @@ async function main() {
       },
     });
     const u = await prisma.user.create({
-      data: { email: `${key}@miette.test`, name: b.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash },
+      data: { email: `${key}@miette.test`, name: b.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash, ...TERMS },
     });
     bakeries.push({ id: bakery.id, userId: u.id, email: u.email, base, closedDays, lat: b.lat, lng: b.lng, name: b.name });
   }
