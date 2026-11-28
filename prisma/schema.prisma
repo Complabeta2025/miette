@@ -14,6 +14,7 @@ enum Role {
   BAKERY
   COLLECTOR
   ADMIN
+  PICKER
 }
 
 enum Category {
@@ -90,6 +91,7 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   resetTokens  PasswordResetToken[]
+  baskets      Basket[]
 
   @@index([bakeryId])
 }
@@ -136,6 +138,7 @@ model Bakery {
   issues            Issue[]
   forecasts         Forecast[]
   closures          BakeryClosure[]
+  baskets           Basket[]
 }
 
 model Collector {
@@ -387,4 +390,32 @@ model EmailSuppression {
   email     String   @id
   reason    String
   createdAt DateTime @default(now())
+}
+
+enum BasketStatus {
+  DISPONIBLE
+  RESERVE
+  RECUPERE
+  RETIRE
+}
+
+model Basket {
+  id           String       @id @default(cuid())
+  bakeryId     String
+  bakery       Bakery       @relation(fields: [bakeryId], references: [id])
+  title        String
+  contents     String
+  quantity     String
+  priceCents   Int
+  pickupStart  DateTime
+  pickupEnd    DateTime
+  status       BasketStatus @default(DISPONIBLE)
+  pickerId     String?
+  picker       User?        @relation(fields: [pickerId], references: [id], onDelete: Restrict)
+  pickupCode   String?
+  createdAt    DateTime     @default(now())
+
+  @@index([status, pickupEnd])
+  @@index([bakeryId, pickupEnd])
+  @@index([pickerId, pickupEnd])
 }

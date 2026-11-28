@@ -1,4 +1,5 @@
 import "server-only";
+import { basketsEnabled } from "@/lib/features";
 import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
 import { planRoutes, planViolations } from "@/lib/domain/routing";
@@ -28,6 +29,7 @@ export async function declaredLoads(day: string) {
  * Refuse si une tournée du jour a déjà démarré. Remplace les tournées encore « planifiées ».
  */
 export async function generateRoutes(day: string, actorId: string | null) {
+  if (basketsEnabled()) throw new RouteLockedError("Le retrait libre est actif. Publiez les invendus sous forme de paniers.");
   const date = dayToDate(day);
   const existing = await prisma.route.findMany({ where: { date } });
   if (existing.some((r) => r.status !== "PLANIFIEE")) {
@@ -103,6 +105,7 @@ export async function refreshPlannedRoutes(day: string, actorId: string | null) 
  * crée les tournées du jour si elles n'existent pas encore.
  */
 export async function ensureTodayRoutes(now = new Date()) {
+  if (basketsEnabled()) return;
   const day = parisDay(now);
   const count = await prisma.route.count({ where: { date: dayToDate(day) } });
   if (count > 0) return;

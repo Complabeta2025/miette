@@ -40,7 +40,7 @@ export const userSchema = z
   .object({
     name: z.string().trim().min(2, "Nom requis").max(120),
     email: z.string().trim().toLowerCase().email("Email invalide"),
-    role: z.enum(["BAKERY", "COLLECTOR", "ADMIN"]),
+    role: z.enum(["BAKERY", "COLLECTOR", "ADMIN", "PICKER"]),
     bakeryId: z.string().optional().transform((v) => v || null),
     password: z.string().min(8, "Mot de passe : 8 caractères minimum"),
     transportMode: z.enum(["VELO_CARGO", "UTILITAIRE_ELEC"]).default("VELO_CARGO"),

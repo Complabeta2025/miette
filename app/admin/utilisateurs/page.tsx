@@ -1,3 +1,4 @@
+import { basketsEnabled } from "@/lib/features";
 import { prisma } from "@/lib/db";
 import { PageTitle } from "@/components/admin/page-title";
 import { ActionForm } from "@/components/admin/action-form";
@@ -73,7 +74,7 @@ export default async function UsersPage() {
               <div>
                 <Label htmlFor="u-role">Rôle</Label>
                 <Select id="u-role" name="role" defaultValue="BAKERY">
-                  {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {Object.entries(ROLE_LABELS).filter(([role]) => role !== "PICKER" || basketsEnabled()).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </Select>
               </div>
               <div>

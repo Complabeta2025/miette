@@ -1,3 +1,4 @@
+import { basketsEnabled } from "@/lib/features";
 import { currentUserWithRole } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { stopUpdateSchema } from "@/lib/validation/stop";
@@ -9,6 +10,7 @@ import { savePhoto, UploadError } from "@/lib/storage";
  * Utilisé en direct ou par la file de synchronisation hors ligne ; idempotent via `clientId`.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (basketsEnabled()) return Response.json({ error: "Le retrait libre est actif." }, { status: 409 });
   const { id } = await params;
   const collectorUser = await currentUserWithRole("COLLECTOR");
   // Procédure de secours : l'administration peut saisir le résultat d'un arrêt au nom du collecteur de la tournée (tracé : actorId = admin)

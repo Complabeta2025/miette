@@ -54,6 +54,10 @@ jobs:
         run: pnpm exec playwright test e2e/prevision.spec.ts --trace off
         env:
           E2E_FORECAST: "1"
+      - name: Retrait libre et réservation simultanée
+        run: pnpm exec playwright test e2e/paniers.spec.ts --trace off
+        env:
+          E2E_BASKETS: "1"
       - name: Preuve de restauration (sauvegarde chiffrée → base vierge)
         run: |
           sudo apt-get install -y age postgresql-client >/dev/null

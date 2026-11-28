@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { basketsEnabled } from "@/lib/features";
 import { prisma } from "@/lib/db";
 import { requireBakery } from "@/lib/session";
 import { declarationLock, todayDeclarations, usualQuantities } from "@/lib/services/declarations";
@@ -14,6 +16,7 @@ export const metadata = { title: "Ce soir" };
 
 export default async function BakeryTonight() {
   const user = await requireBakery();
+  if (basketsEnabled()) redirect("/boulangerie/paniers");
   const day = parisDay();
   const [bakery, decls, usual, locked, stop, closure] = await Promise.all([
     prisma.bakery.findUniqueOrThrow({ where: { id: user.bakeryId } }),

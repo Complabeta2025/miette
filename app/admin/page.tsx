@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { basketsEnabled } from "@/lib/features";
 import { prisma } from "@/lib/db";
 import { dashboardStats, declarationStatus } from "@/lib/services/admin-stats";
 import { addDays, formatDayShort, parisDay } from "@/lib/domain/time";
@@ -19,6 +21,7 @@ const PERIODS = [7, 30, 90];
 const CAT_COLORS = { PAIN: "#1E1A16", VIENNOISERIE: "#C8662E", PATISSERIE: "#E9B26B", AUTRE: "#C5BDB2" };
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ jours?: string }> }) {
+  if (basketsEnabled()) redirect("/admin/paniers");
   const sp = await searchParams;
   const period = PERIODS.includes(Number(sp.jours)) ? Number(sp.jours) : 30;
   const today = parisDay();

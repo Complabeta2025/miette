@@ -1,3 +1,4 @@
+import { basketsEnabled } from "@/lib/features";
 import { timingSafeEqual } from "node:crypto";
 import { sendDueReminders } from "@/lib/services/reminders";
 import { ensureTodayRoutes } from "@/lib/services/routes";
@@ -21,6 +22,10 @@ function authorized(req: Request): boolean {
  */
 export async function GET(req: Request) {
   if (!authorized(req)) return Response.json({ error: "Non autorisé" }, { status: 401 });
+  if (basketsEnabled()) {
+    const emails = await flushOutbox();
+    return Response.json({ ok: true, emailsRetried: emails.retried });
+  }
   const reminders = await sendDueReminders();
   await ensureTodayRoutes();
   const emails = await flushOutbox();

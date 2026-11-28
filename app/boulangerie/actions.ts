@@ -1,5 +1,7 @@
 "use server";
 
+import { basketsEnabled } from "@/lib/features";
+
 import { forecastEnabled } from "@/lib/features";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
@@ -20,6 +22,7 @@ export interface ActionResult {
 }
 
 export async function submitDeclaration(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  if (basketsEnabled()) return { ok: false, message: "Publiez vos invendus dans Mes paniers." };
   const user = await requireBakery();
   let raw: unknown;
   try {

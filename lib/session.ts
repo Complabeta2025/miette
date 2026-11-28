@@ -1,8 +1,9 @@
 import "server-only";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "./db";
 import type { AppRole } from "./auth-rules";
+import { basketsEnabled } from "./features";
 import { LEGAL_VERSION } from "./legal";
 
 /** Session dont le compte n'existe plus (base réinitialisée) ou a été désactivé */
@@ -73,4 +74,10 @@ export async function currentActiveUser() {
 export async function sessionIsAlive(userId: string): Promise<boolean> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { active: true } });
   return !!u?.active;
+}
+
+export async function requirePicker() {
+  if (!basketsEnabled()) notFound();
+  const session = await auth();
+  return session?.user.role === "COLLECTOR" ? requireCollector() : requireRole("PICKER");
 }

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { basketsEnabled } from "@/lib/features";
 import { auth } from "@/auth";
 import { ROLE_HOME } from "@/lib/auth-rules";
 import { sessionIsAlive } from "@/lib/session";
@@ -16,12 +17,12 @@ export default async function SignupPage() {
       image={PRODUCT_VISUALS.PATISSERIE.image}
       title={
         <>
-          Rejoignez la tournée,
+          {basketsEnabled() ? "Publiez vos paniers," : "Rejoignez la tournée,"}
           <br />
           <span className="font-extrabold">vos invendus comptent.</span>
         </>
       }
-      lead="Inscription gratuite pour les boulangeries. Nous vérifions votre adresse et votre créneau de passage, puis nous activons votre compte."
+      lead={basketsEnabled() ? "Créez votre compte boulangerie pour publier vos invendus. Votre compte sera activé après vérification de votre adresse." : "Inscription gratuite pour les boulangeries. Nous vérifions votre adresse et votre créneau de passage, puis nous activons votre compte."}
     >
       <SignupForm />
     </AuthFrame>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { basketsEnabled } from "@/lib/features";
 import { auth } from "@/auth";
 import { ROLE_HOME } from "@/lib/auth-rules";
 import { EXPIRED_SESSION_URL, sessionIsAlive } from "@/lib/session";
@@ -27,6 +28,7 @@ const SLIDES = [
 ];
 
 export default async function LoginPage() {
+  const openPickup = basketsEnabled();
   const session = await auth();
   if (session?.user) {
     // Compte encore valide : on va à son espace ; sinon on ferme la session périmée
@@ -49,7 +51,7 @@ export default async function LoginPage() {
             <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
           </h1>
           <p className="mb-8 mt-3 text-sm leading-relaxed text-soft lg:mb-0 lg:mt-5 lg:max-w-xl lg:text-base">
-            Déclarez vos invendus avant 17&nbsp;h. {BRAND.name} les récupère entre 17&nbsp;h&nbsp;30 et 19&nbsp;h&nbsp;30, à Paris 11<sup>e</sup> et alentours.
+            {openPickup ? "La boulangerie publie ses invendus. Réservez un panier et récupérez-le en boutique pendant le créneau indiqué." : <>Déclarez vos invendus avant 17&nbsp;h. {BRAND.name} les récupère entre 17&nbsp;h&nbsp;30 et 19&nbsp;h&nbsp;30, à Paris 11<sup>e</sup> et alentours.</>}
           </p>
         </div>
       </div>
@@ -64,11 +66,13 @@ export default async function LoginPage() {
               Mot de passe oublié&nbsp;?
             </Link>
             <Link href="/inscription" className="font-semibold text-ink underline underline-offset-4">
-              Rejoindre le pilote
+              {openPickup ? "Inscrire ma boulangerie" : "Rejoindre le pilote"}
             </Link>
           </div>
 
-          <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
+          {openPickup && <Link href="/inscription/retrait" className="mt-5 inline-block font-semibold underline underline-offset-4">Créer un compte pour réserver</Link>}
+
+          {!openPickup && <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
             <h2 id="ce-que-nous-faisons" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
               Ce que nous faisons
             </h2>
@@ -88,7 +92,7 @@ export default async function LoginPage() {
             <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
               Pilote gratuit pour les boulangeries, sur demande et après validation de l’adresse. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
             </p>
-          </section>
+          </section>}
           <LegalFooter className="-mx-6 mt-10 lg:mx-0 lg:px-0" />
         </div>
       </div>

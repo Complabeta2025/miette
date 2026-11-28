@@ -72,7 +72,7 @@ export const ISSUE_TYPE_LABELS = {
   AUTRE: "Autre problème",
 } as const;
 
-export const ROLE_LABELS = { BAKERY: "Boulangerie", COLLECTOR: "Collecteur", ADMIN: "Admin" } as const;
+export const ROLE_LABELS = { BAKERY: "Boulangerie", COLLECTOR: "Collecteur", ADMIN: "Admin", PICKER: "Retrait de paniers" } as const;
 
 export type PieceToKg = Record<CategoryCode, number>;
 export const DEFAULT_PIECE_TO_KG: PieceToKg = {

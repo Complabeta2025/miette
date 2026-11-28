@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/app-shell";
 import { requireRole } from "@/lib/session";
-import { forecastEnabled } from "@/lib/features";
+import { basketsEnabled, forecastEnabled } from "@/lib/features";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireRole("ADMIN");
@@ -9,11 +9,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       wide
       title="Administration"
       nav={[
-        { href: "/admin", label: "Tableau de bord" },
-        { href: "/admin/tournees", label: "Tournées" },
-        { href: "/admin/affectation", label: "Affectation" },
-        { href: "/admin/collectes", label: "Collectes" },
-        { href: "/admin/secours", label: "Plan de secours" },
+        ...(basketsEnabled() ? [{ href: "/admin/paniers", label: "Paniers" }] : [
+          { href: "/admin", label: "Tableau de bord" },
+          { href: "/admin/tournees", label: "Tournées" },
+          { href: "/admin/affectation", label: "Affectation" },
+          { href: "/admin/collectes", label: "Collectes" },
+          { href: "/admin/secours", label: "Plan de secours" },
+        ]),
         ...(forecastEnabled() ? [{ href: "/admin/previsions", label: "Prévisions" }] : []),
         { href: "/admin/rapports", label: "Rapports PDF" },
         { href: "/admin/boulangeries", label: "Boulangeries" },

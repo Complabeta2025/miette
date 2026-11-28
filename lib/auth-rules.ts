@@ -1,14 +1,16 @@
 /** Règles d'accès par rôle — pures, utilisées par le middleware et les tests */
-export type AppRole = "BAKERY" | "COLLECTOR" | "ADMIN";
+export type AppRole = "BAKERY" | "COLLECTOR" | "ADMIN" | "PICKER";
 
 export const ROLE_HOME: Record<AppRole, string> = {
   BAKERY: "/boulangerie",
   COLLECTOR: "/collecteur",
   ADMIN: "/admin",
+  PICKER: "/paniers",
 };
 
 const PROTECTED: { prefix: string; roles: AppRole[] }[] = [
   { prefix: "/boulangerie", roles: ["BAKERY"] },
+  { prefix: "/paniers", roles: ["PICKER", "COLLECTOR"] },
   { prefix: "/collecteur", roles: ["COLLECTOR"] },
   { prefix: "/admin", roles: ["ADMIN"] },
   { prefix: "/api/admin", roles: ["ADMIN"] },
