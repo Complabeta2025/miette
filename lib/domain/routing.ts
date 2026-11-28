@@ -103,12 +103,28 @@ export function orderStops(nodes: number[], m: DistanceMatrix): { order: number[
   return { order, km: Math.round(tourLength(order, m) * 10) / 10 };
 }
 
-export interface PlannedRoute {
-  vehicleId: string;
+export interface PlannedTrip {
   stopIds: string[];
+  loadKg: number;
   /** km estimés, dépôt → arrêts → dépôt */
   km: number;
+}
+
+export interface PlannedRoute {
+  vehicleId: string;
+  /** Tous les arrêts servis, dans l'ordre de passage (rotations bout à bout) */
+  stopIds: string[];
+  /** Rotations : le véhicule revient au dépôt se décharger entre deux rotations */
+  trips: PlannedTrip[];
+  /** Arrêts non servis car leur charge déclarée dépasse à elle seule la capacité du véhicule */
+  deferredStopIds: string[];
+  /** km estimés au total */
+  km: number;
+  /** Charge totale servie (toutes rotations) */
   loadKg: number;
+  /** Charge maximale embarquée en une rotation : toujours ≤ capacité */
+  maxTripKg: number;
+  /** Vrai si au moins un arrêt n'a pas pu être servi (décision de l'admin requise) */
   overCapacity: boolean;
 }
 
@@ -116,16 +132,50 @@ export interface PlanResult {
   routes: PlannedRoute[];
   totalKg: number;
   totalCapacityKg: number;
+  /** Vrai si au moins un arrêt est reporté faute de capacité */
   overCapacity: boolean;
+  /** Vrai si le total dépasse une charge unique et impose un déchargement au dépôt */
+  needsReload: boolean;
+}
+
+/**
+ * Découpe un ordre de passage en rotations successives : on remplit le véhicule jusqu'à sa capacité,
+ * puis il revient au dépôt se décharger et repart. Un arrêt seul plus lourd que la capacité n'entre
+ * dans aucune rotation : il est renvoyé dans `deferred`.
+ */
+export function splitIntoTrips(
+  order: number[],
+  kgOf: (idx: number) => number,
+  capacityKg: number,
+  m: DistanceMatrix,
+): { trips: { nodes: number[]; loadKg: number; km: number }[]; deferred: number[] } {
+  const deferred: number[] = [];
+  const trips: { nodes: number[]; loadKg: number; km: number }[] = [];
+  let cur: { nodes: number[]; loadKg: number; km: number } | null = null;
+  for (const idx of order) {
+    const kg = kgOf(idx);
+    if (kg > capacityKg) {
+      deferred.push(idx);
+      continue;
+    }
+    if (!cur || cur.loadKg + kg > capacityKg + 1e-9) {
+      cur = { nodes: [], loadKg: 0, km: 0 };
+      trips.push(cur);
+    }
+    cur.nodes.push(idx);
+    cur.loadKg += kg;
+  }
+  for (const t of trips) t.km = tourLength(t.nodes, m);
+  return { trips, deferred };
 }
 
 /**
  * Répartit les arrêts entre véhicules (balayage angulaire autour du dépôt, remplissage
- * jusqu'à capacité), puis ordonne chaque tournée. Si la capacité totale est insuffisante,
- * les arrêts restants sont ajoutés au véhicule le moins chargé et la tournée est marquée
- * `overCapacity` (alerte affichée à l'admin et au collecteur).
+ * jusqu'à capacité), ordonne chaque tournée, puis la découpe en rotations de charge ≤ capacité.
+ * Aucune rotation ne dépasse jamais la capacité : un arrêt trop lourd est reporté (`deferredStopIds`).
  *
  * `matrix` : matrice dépôt + arrêts (même ordre que `stops`). Calculée en haversine si absente.
+ * Les distances sont des estimations (haversine × détour ou OSRM), pas un itinéraire confirmé.
  */
 export function planRoutes(
   depot: Point,
@@ -176,20 +226,29 @@ export function planRoutes(
     }
   }
 
+  const kgOf = (idx: number) => stops[idx - 1].kg;
   const routes: PlannedRoute[] = buckets
     .filter((b) => b.nodes.length > 0)
     .map((b) => {
-      const { order, km } = orderStops(
+      const { order } = orderStops(
         b.nodes.map((n) => n.idx),
         m,
       );
-      const loadKg = Math.round(b.load * 10) / 10;
+      const { trips, deferred } = splitIntoTrips(order, kgOf, b.v.capacityKg, m);
+      const plannedTrips: PlannedTrip[] = trips.map((t) => ({
+        stopIds: t.nodes.map((i) => stops[i - 1].id),
+        loadKg: Math.round(t.loadKg * 10) / 10,
+        km: Math.round(t.km * 10) / 10,
+      }));
       return {
         vehicleId: b.v.id,
-        stopIds: order.map((i) => stops[i - 1].id),
-        km,
-        loadKg,
-        overCapacity: loadKg > b.v.capacityKg,
+        stopIds: plannedTrips.flatMap((t) => t.stopIds),
+        trips: plannedTrips,
+        deferredStopIds: deferred.map((i) => stops[i - 1].id),
+        km: Math.round(plannedTrips.reduce((s, t) => s + t.km, 0) * 10) / 10,
+        loadKg: Math.round(plannedTrips.reduce((s, t) => s + t.loadKg, 0) * 10) / 10,
+        maxTripKg: Math.max(0, ...plannedTrips.map((t) => t.loadKg)),
+        overCapacity: deferred.length > 0,
       };
     });
 
@@ -197,11 +256,11 @@ export function planRoutes(
     routes,
     totalKg: Math.round(totalKg * 10) / 10,
     totalCapacityKg,
-    overCapacity: totalKg > totalCapacityKg || routes.some((r) => r.overCapacity),
+    overCapacity: routes.some((r) => r.overCapacity),
+    needsReload: routes.some((r) => r.trips.length > 1),
   };
 }
 
-/** Liens de navigation externes */
 export function googleMapsUrl(p: Point, mode: "bicycling" | "driving" = "bicycling"): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=${mode}`;
 }

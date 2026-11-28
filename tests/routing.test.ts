@@ -39,13 +39,41 @@ describe("planRoutes", () => {
     { id: "e", lat: 48.8493, lng: 2.3782, kg: 22 },
   ];
 
-  it("un seul vélo-cargo : tous les arrêts, alerte si > 80 kg", () => {
+  it("un seul vélo-cargo, 92 kg : tous les arrêts servis en deux rotations, jamais plus de 80 kg embarqués", () => {
     const r = planRoutes(depot, stops, [{ id: "v1", capacityKg: 80 }]);
     expect(r.routes).toHaveLength(1);
     expect(r.routes[0].stopIds.sort()).toEqual(["a", "b", "c", "d", "e"]);
     expect(r.totalKg).toBe(92);
+    expect(r.routes[0].trips.length).toBe(2);
+    for (const t of r.routes[0].trips) expect(t.loadKg).toBeLessThanOrEqual(80);
+    expect(r.routes[0].maxTripKg).toBeLessThanOrEqual(80);
+    expect(r.routes[0].loadKg).toBe(92);
+    expect(r.needsReload).toBe(true);
+    expect(r.overCapacity).toBe(false);
+  });
+
+  it("100 kg de déclarations : déchargement au dépôt puis second chargement, charge totale conservée", () => {
+    const hundred = [
+      { id: "a", lat: 48.8636, lng: 2.3715, kg: 30 },
+      { id: "b", lat: 48.8657, lng: 2.3784, kg: 25 },
+      { id: "c", lat: 48.8648, lng: 2.3682, kg: 25 },
+      { id: "d", lat: 48.8713, lng: 2.3607, kg: 20 },
+    ];
+    const r = planRoutes(depot, hundred, [{ id: "v1", capacityKg: 80 }]);
+    expect(r.routes[0].loadKg).toBe(100);
+    expect(r.routes[0].trips.length).toBe(2);
+    expect(r.routes[0].trips.every((t) => t.loadKg <= 80)).toBe(true);
+    expect(r.routes[0].trips.flatMap((t) => t.stopIds).sort()).toEqual(["a", "b", "c", "d"]);
+    // la distance d'un trajet à deux rotations dépasse celle d'une seule boucle
+    expect(r.routes[0].km).toBeGreaterThan(r.routes[0].trips[0].km);
+  });
+
+  it("un arrêt seul plus lourd que la capacité est reporté explicitement, pas chargé", () => {
+    const r = planRoutes(depot, [{ id: "big", lat: 48.8636, lng: 2.3715, kg: 100 }, { id: "ok", lat: 48.8657, lng: 2.3784, kg: 10 }], [{ id: "v1", capacityKg: 80 }]);
+    expect(r.routes[0].deferredStopIds).toEqual(["big"]);
+    expect(r.routes[0].stopIds).toEqual(["ok"]);
+    expect(r.routes[0].maxTripKg).toBeLessThanOrEqual(80);
     expect(r.overCapacity).toBe(true);
-    expect(r.routes[0].overCapacity).toBe(true);
   });
 
   it("pas d'alerte sous la capacité", () => {

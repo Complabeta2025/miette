@@ -17,7 +17,7 @@ export default async function StopPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const data = await stopDetail(id, user.collectorId);
   if (!data) notFound();
-  const { stop, declarations } = data;
+  const { stop, declarations, capacityLeft } = data;
   const orders = stop.route.stops;
   const idx = orders.findIndex((s) => s.id === stop.id);
   const next = orders[idx + 1];
@@ -81,8 +81,16 @@ export default async function StopPage({ params }: { params: Promise<{ id: strin
         stopId={stop.id}
         nextHref={next ? `/collecteur/arret/${next.id}` : "/collecteur"}
         estimates={estimates}
+        capacityLeftKg={capacityLeft}
+        deferred={stop.status === "REPORTE"}
+        saleLines={declarations
+          .filter((d) => d.mode === "VENTE" && d.category && d.unitPriceCents)
+          .map((d) => ({ category: d.category!, unit: d.unit, unitPriceCents: d.unitPriceCents!, declaredQty: d.estimatedQty }))}
         existing={{
           status: stop.status,
+          reason: stop.reason,
+          cashReceivedCents: stop.cashReceivedCents,
+          pieces: Object.fromEntries(stop.collections.filter((c) => c.piecesTaken !== null).map((c) => [c.category, c.piecesTaken as number])),
           weights: Object.fromEntries(stop.collections.map((c) => [c.category, c.actualWeightKg])),
           temperatureC: stop.temperatureC,
           visualCheckOk: stop.visualCheckOk,

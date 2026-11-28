@@ -75,3 +75,25 @@ describe("inscription et nouveau mot de passe", () => {
     expect(resetSchema.safeParse({ token, password: "motdepasse", confirm: "autrechose" }).success).toBe(false);
   });
 });
+
+import { cashDueCents, roundCents } from "@/lib/domain/pricing";
+
+describe("règlement en espèces (centimes)", () => {
+  it("arrondit au centime, la moitié vers le haut, sans erreur binaire", () => {
+    expect(roundCents(587.5)).toBe(588);
+    expect(lineTotalCents(2.35, 250)).toBe(588); // 587,4999… en virgule flottante
+    expect(lineTotalCents(1.1, 100)).toBe(110);
+  });
+  it("au kg pesé pour une ligne au kg, aux pièces prises pour une ligne à la pièce, don à zéro", () => {
+    const due = cashDueCents([
+      { mode: "VENTE", unit: "KG", unitPriceCents: 250, actualKg: 3.2, piecesTaken: null }, // 8,00 €
+      { mode: "VENTE", unit: "PIECES", unitPriceCents: 90, actualKg: 1.9, piecesTaken: 7 }, // 6,30 €
+      { mode: "DON", unit: "KG", unitPriceCents: null, actualKg: 5, piecesTaken: null }, // 0
+    ]);
+    expect(due).toBe(800 + 630);
+  });
+  it("une collecte partielle ne facture que ce qui est pris", () => {
+    expect(cashDueCents([{ mode: "VENTE", unit: "PIECES", unitPriceCents: 90, actualKg: 0.5, piecesTaken: 2 }])).toBe(180);
+    expect(cashDueCents([{ mode: "VENTE", unit: "KG", unitPriceCents: 250, actualKg: 0, piecesTaken: null }])).toBe(0);
+  });
+});

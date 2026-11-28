@@ -3,8 +3,15 @@
 import { createStore, del, entries, set } from "idb-keyval";
 import { classifyStatus, flushQueue, type QueuedAction, type QueueStore } from "./sync-core";
 
-const idb = typeof indexedDB !== "undefined" ? createStore("miette-sync", "queue") : null;
-const EVENT = "miette:queue-changed";
+const idb = typeof indexedDB !== "undefined" ? createStore("loopain-sync", "queue") : null;
+const EVENT = "loopain:queue-changed";
+
+/** Compte connecté sur cet appareil : la file est cloisonnée par compte */
+let owner: string | undefined;
+export function setSyncOwner(id: string | undefined) {
+  owner = id;
+  window.dispatchEvent(new Event(EVENT));
+}
 
 const store: QueueStore = {
   async all() {
@@ -34,10 +41,11 @@ async function send(a: QueuedAction) {
   return { ...c, error };
 }
 
-let flushing: Promise<unknown> | null = null;
+let flushing: Promise<Awaited<ReturnType<typeof flushQueue>>> | null = null;
 export async function flush() {
   if (flushing) return flushing;
-  flushing = flushQueue(store, send).finally(() => {
+  if (!owner) return { sent: 0, failed: 0, remaining: 0 };
+  flushing = flushQueue(store, send, owner).finally(() => {
     flushing = null;
     notify();
   });
@@ -49,7 +57,7 @@ export async function flush() {
  * et envoi automatique au retour du réseau. Renvoie « sent » ou « queued ».
  */
 export async function submit(url: string, payload: { clientId: string } & Record<string, unknown>, photo?: Blob | null): Promise<{ result: "sent" | "queued" | "error"; error?: string }> {
-  const action: QueuedAction = { id: payload.clientId, url, payload, photo: photo ?? null, createdAt: new Date().toISOString(), attempts: 0 };
+  const action: QueuedAction = { id: payload.clientId, url, payload, photo: photo ?? null, createdAt: new Date().toISOString(), attempts: 0, ownerId: owner };
   if (navigator.onLine) {
     try {
       const r = await send(action);
@@ -65,7 +73,7 @@ export async function submit(url: string, payload: { clientId: string } & Record
 }
 
 export async function pending(): Promise<QueuedAction[]> {
-  return store.all();
+  return (await store.all()).filter((a) => a.ownerId === owner);
 }
 
 export async function discard(id: string) {

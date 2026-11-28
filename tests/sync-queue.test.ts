@@ -56,7 +56,38 @@ describe("validation d'un enlèvement", () => {
     expect(stopUpdateSchema.safeParse({ ...base, status: "COLLECTE", weights: [], visualCheckOk: true }).success).toBe(false);
     expect(stopUpdateSchema.safeParse({ ...base, status: "COLLECTE", weights: [{ category: "PAIN", kg: 4 }] }).success).toBe(false);
   });
-  it("« rien / fermé » n'exige pas de poids", () => {
-    expect(stopUpdateSchema.safeParse({ ...base, status: "ABSENT" }).success).toBe(true);
+  it("« absent / fermé » n'exige pas de poids mais exige un motif", () => {
+    expect(stopUpdateSchema.safeParse({ ...base, status: "ABSENT" }).success).toBe(false);
+    expect(stopUpdateSchema.safeParse({ ...base, status: "ABSENT", reason: "FERME" }).success).toBe(true);
+  });
+  it("un statut sans collecte refuse tout poids (pas de faux poids sur un refus ou une absence)", () => {
+    const w = [{ category: "PAIN", kg: 3 }];
+    expect(stopUpdateSchema.safeParse({ ...base, status: "REFUSE", reason: "NON_CONFORME", weights: w }).success).toBe(false);
+  });
+  it("collecte partielle : poids, contrôle visuel et motif obligatoires ; « autre » exige une note", () => {
+    const w = [{ category: "PAIN", kg: 3 }];
+    const ok = { ...base, status: "PARTIEL", weights: w, visualCheckOk: true };
+    expect(stopUpdateSchema.safeParse(ok).success).toBe(false);
+    expect(stopUpdateSchema.safeParse({ ...ok, reason: "CAPACITE" }).success).toBe(true);
+    expect(stopUpdateSchema.safeParse({ ...ok, reason: "AUTRE" }).success).toBe(false);
+    expect(stopUpdateSchema.safeParse({ ...ok, reason: "AUTRE", notes: "précision" }).success).toBe(true);
+  });
+});
+
+describe("cloisonnement de la file par compte", () => {
+  it("n'envoie jamais l'action d'un autre compte et la conserve intacte", async () => {
+    const store = memoryStore([
+      { ...action("a", "1"), ownerId: "user-1" },
+      { ...action("b", "2"), ownerId: "user-2" },
+    ]);
+    const sent: string[] = [];
+    const r = await flushQueue(store, async (x) => { sent.push(x.id); return { ok: true, retry: false }; }, "user-2");
+    expect(sent).toEqual(["b"]);
+    expect(r.remaining).toBe(0);
+    // L'opération du premier compte reste en attente, non modifiée
+    expect(store.map.get("a")).toMatchObject({ ownerId: "user-1", attempts: 0 });
+    const r2 = await flushQueue(store, async (x) => { sent.push(x.id); return { ok: true, retry: false }; }, "user-1");
+    expect(sent).toEqual(["b", "a"]);
+    expect(r2.remaining).toBe(0);
   });
 });

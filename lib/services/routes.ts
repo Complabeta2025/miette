@@ -54,19 +54,19 @@ export async function generateRoutes(day: string, actorId: string | null) {
     await tx.route.deleteMany({ where: { date, status: "PLANIFIEE" } });
     const created = [];
     for (const r of plan.routes) {
+      const kgOf = (id: string) => stops.find((s) => s.id === id)!.kg;
+      let order = 0;
+      const stopRows = [
+        ...r.trips.flatMap((t, ti) => t.stopIds.map((bakeryId) => ({ bakeryId, order: ++order, trip: ti + 1, status: "A_FAIRE" as const }))),
+        ...r.deferredStopIds.map((bakeryId) => ({ bakeryId, order: ++order, trip: 0, status: "REPORTE" as const })),
+      ];
       const route = await tx.route.create({
         data: {
           date,
           collectorId: r.vehicleId,
           estimatedKg: r.loadKg,
           distanceKm: r.km,
-          stops: {
-            create: r.stopIds.map((bakeryId, i) => ({
-              bakeryId,
-              order: i + 1,
-              estimatedKg: stops.find((s) => s.id === bakeryId)!.kg,
-            })),
-          },
+          stops: { create: stopRows.map((x) => ({ ...x, estimatedKg: kgOf(x.bakeryId) })) },
         },
       });
       created.push(route);
@@ -75,7 +75,16 @@ export async function generateRoutes(day: string, actorId: string | null) {
         action: "TOURNEE_GENEREE",
         entity: "Route",
         entityId: route.id,
-        payload: { day, stops: r.stopIds.length, km: r.km, kg: r.loadKg, distances: source, overCapacity: r.overCapacity },
+        payload: {
+          day,
+          stops: r.stopIds.length,
+          trips: r.trips.map((t) => ({ kg: t.loadKg, stops: t.stopIds.length })),
+          deferred: r.deferredStopIds,
+          km: r.km,
+          kg: r.loadKg,
+          distances: source,
+          distancesAreEstimates: true,
+        },
       });
     }
     return { routes: created, plan, source };

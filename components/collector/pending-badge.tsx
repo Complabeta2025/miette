@@ -12,5 +12,5 @@ export function PendingBadge({ stopId }: { stopId: string }) {
     return onQueueChange(check);
   }, [stopId]);
   if (!waiting) return null;
-  return <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Saisi hors ligne · en attente</span>;
+  return <span className="ml-2 inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Enregistré sur cet appareil</span>;
 }

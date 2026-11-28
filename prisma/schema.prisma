@@ -48,8 +48,12 @@ enum RouteStatus {
 enum StopStatus {
   A_FAIRE
   COLLECTE
+  PARTIEL
+  REFUSE
   ABSENT
   ANNULE
+  /// Arrêt non servi faute de capacité du véhicule : à traiter par l'admin
+  REPORTE
 }
 
 enum IssueType {
@@ -223,6 +227,8 @@ model PickupStop {
   bakeryId      String
   bakery        Bakery       @relation(fields: [bakeryId], references: [id])
   order         Int
+  /// Numéro de rotation du véhicule (retour au dépôt entre deux rotations)
+  trip          Int          @default(1)
   status        StopStatus   @default(A_FAIRE)
   estimatedKg   Float        @default(0)
   collectedAt   DateTime?
@@ -230,6 +236,12 @@ model PickupStop {
   visualCheckOk Boolean?
   notes         String?
   photoUrl      String?
+  /// Motif d'un statut partiel, refusé, absent ou annulé
+  reason        String?
+  /// Espèces dues (centimes) sur les quantités acceptées, calculées côté serveur
+  cashDueCents      Int?
+  /// Espèces effectivement remises (centimes), saisies par le collecteur
+  cashReceivedCents Int?
   /// Identifiant généré côté client pour rendre la synchro hors ligne idempotente
   clientId      String?      @unique
   updatedAt     DateTime     @updatedAt
@@ -245,6 +257,8 @@ model Collection {
   stop           PickupStop   @relation(fields: [stopId], references: [id], onDelete: Cascade)
   category       Category
   actualWeightKg Float
+  /// Nombre de pièces effectivement prises (lignes vendues à la pièce)
+  piecesTaken    Int?
   destinationId  String?
   destination    Destination? @relation(fields: [destinationId], references: [id])
   createdAt      DateTime     @default(now())

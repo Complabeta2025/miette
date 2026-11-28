@@ -10,9 +10,39 @@ export function parseEuros(input: string | number | null | undefined): number | 
   return Math.round(v * 100);
 }
 
-/** Montant d'une ligne : quantité × prix unitaire, arrondi au centime */
+/**
+ * Règle d'arrondi unique : au centime le plus proche, la moitié (0,5 centime) arrondie vers le haut.
+ * Une petite tolérance absorbe l'erreur binaire (2,35 × 250 = 587,4999… → 588).
+ */
+export function roundCents(n: number): number {
+  return Math.floor(n + 0.5 + 1e-9);
+}
+
+/** Montant d'une ligne : quantité × prix unitaire, arrondi au centime (règle `roundCents`) */
 export function lineTotalCents(qty: number, unitPriceCents: number): number {
-  return Math.round(qty * unitPriceCents);
+  return roundCents(qty * unitPriceCents);
+}
+
+export interface SettlementLine {
+  mode: "DON" | "VENTE";
+  unit: "KG" | "PIECES";
+  unitPriceCents: number | null;
+  /** Poids net pesé par le collecteur pour la ligne (kg) */
+  actualKg: number;
+  /** Pièces effectivement prises (lignes à la pièce) */
+  piecesTaken: number | null;
+}
+
+/**
+ * Espèces dues sur les quantités réellement acceptées : au kg pesé pour une ligne au kg,
+ * au nombre de pièces prises pour une ligne à la pièce. Un don vaut toujours 0.
+ */
+export function cashDueCents(lines: SettlementLine[]): number {
+  return lines.reduce((total, l) => {
+    if (l.mode !== "VENTE" || !l.unitPriceCents) return total;
+    const qty = l.unit === "KG" ? l.actualKg : (l.piecesTaken ?? 0);
+    return total + lineTotalCents(qty, l.unitPriceCents);
+  }, 0);
 }
 
 /** Modalité de règlement unique : en espèces, remis en main propre au moment de l'enlèvement */

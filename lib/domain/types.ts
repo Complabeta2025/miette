@@ -32,9 +32,32 @@ export const DESTINATION_TYPE_LABELS: Record<DestinationTypeCode, string> = {
 export const STOP_STATUS_LABELS = {
   A_FAIRE: "À faire",
   COLLECTE: "Collecté",
-  ABSENT: "Rien / absent",
+  PARTIEL: "Collecte partielle",
+  REFUSE: "Refusé",
+  ABSENT: "Absent",
   ANNULE: "Annulé",
+  REPORTE: "Reporté (capacité)",
 } as const;
+
+/** Statuts qui terminent un arrêt (il n'y a plus rien à faire dessus) */
+export const FINAL_STOP_STATUSES = ["COLLECTE", "PARTIEL", "REFUSE", "ABSENT", "ANNULE", "REPORTE"] as const;
+
+/** Statuts pour lesquels un motif est obligatoire */
+export const REASON_REQUIRED = ["PARTIEL", "REFUSE", "ABSENT", "ANNULE"] as const;
+
+/** Motifs proposés au collecteur (liste fermée, utilisée aussi dans l'historique et les exports) */
+export const STOP_REASONS: Record<string, string> = {
+  FERME: "Boutique fermée",
+  RIEN_A_REMETTRE: "Rien à remettre sur place",
+  QUANTITE_DIFFERENTE: "Quantité différente de la déclaration",
+  CAPACITE: "Place insuffisante dans le véhicule",
+  NON_CONFORME: "Produit non conforme (état, odeur, emballage)",
+  TEMPERATURE: "Température hors limite",
+  ANNULE_BOULANGERIE: "Annulé par la boulangerie",
+  ANNULE_ADMIN: "Annulé par l'administration",
+  ECART_ESPECES: "Écart sur les espèces remises",
+  AUTRE: "Autre motif (précisé en note)",
+};
 
 export const ROUTE_STATUS_LABELS = {
   PLANIFIEE: "Planifiée",

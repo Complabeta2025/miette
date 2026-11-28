@@ -30,12 +30,12 @@ test("mode hors ligne : saisie d'un enlèvement sans réseau puis synchronisatio
   await expect(page.getByText(/Pas de réseau : enlèvement gardé sur le téléphone/)).toBeVisible();
 
   await page.goto("/collecteur");
-  await expect(page.getByText(/Hors ligne · 1 enlèvement en attente de synchro/)).toBeVisible();
-  await expect(page.getByText("Saisi hors ligne · en attente")).toBeVisible();
+  await expect(page.getByText(/Hors ligne · 1 enregistrement sur cet appareil, en attente d’envoi/)).toBeVisible();
+  await expect(page.getByText("Enregistré sur cet appareil")).toBeVisible();
 
   // Retour du réseau : synchronisation automatique
   await context.setOffline(false);
-  await expect(page.getByText(/en attente de synchro/)).toBeHidden({ timeout: 15_000 });
+  await expect(page.getByText(/en attente d’envoi/)).toBeHidden({ timeout: 15_000 });
   await page.reload();
   const card = page.getByRole("listitem").filter({ hasText: stopName });
   await expect(card.getByText("Collecté", { exact: true })).toBeVisible();
