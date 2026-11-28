@@ -6,7 +6,7 @@ const compat = new FlatCompat({ baseDirectory: path.dirname(fileURLToPath(import
 
 const config = [
   { linterOptions: { reportUnusedDisableDirectives: "off" } },
-  { ignores: ["postcss.config.mjs", ".next/**", "node_modules/**", "uploads/**", "test-results/**", "public/sw.js", "next-env.d.ts"] },
+  { ignores: ["postcss.config.mjs", ".tmp-shots/**", ".next/**", "node_modules/**", "uploads/**", "test-results/**", "public/sw.js", "next-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {

@@ -10,6 +10,7 @@ import { LoginForm } from "./login-form";
 import { Logo } from "@/components/brand/logo";
 import { PlateCarousel } from "@/components/brand/plate-carousel";
 import { ClearPageCache } from "@/components/pwa";
+import { buttonVariants } from "@/components/ui/button";
 import { LegalFooter } from "@/components/legal/legal-footer";
 
 export const metadata = { title: "Connexion" };
@@ -18,6 +19,12 @@ const STEPS = [
   { title: "Vous déclarez avant 17 h", text: "Chaque jour, la boulangerie indique ses invendus en quelques secondes : pain, viennoiseries, pâtisseries… ou « rien à remettre aujourd’hui »." },
   { title: "Un collecteur passe entre 17 h 30 et 19 h 30", text: "La tournée se fait à vélo-cargo dans le 11e arrondissement de Paris et alentours. Chaque lot est pesé, avec contrôle de l’état et de la température." },
   { title: "Chaque collecte est tracée", text: "Don ou vente à prix réduit réglée en espèces, avec l’historique des poids, des motifs et des montants. Les horaires exacts de votre boutique sont affichés dans votre espace." },
+] as const;
+
+const BASKET_STEPS = [
+  { title: "La boulangerie publie un panier", text: "Chaque jour, elle indique le contenu de son panier d’invendus, sa quantité, son prix (ou la gratuité) et son créneau de retrait." },
+  { title: "Vous réservez le panier de votre choix", text: "Un compte suffit, que vous soyez voisin à pied, cycliste ou livreur. Le premier à réserver a l’exclusivité du panier ; vous pouvez annuler avant la fin du créneau." },
+  { title: "Vous le récupérez avec votre code", text: "Retrouvez votre panier et son code dans « Mes retraits », puis présentez-le en boutique : la boulangerie confirme la remise." },
 ] as const;
 
 const SLIDES = [
@@ -70,14 +77,18 @@ export default async function LoginPage() {
             </Link>
           </div>
 
-          {openPickup && <Link href="/inscription/retrait" className="mt-5 inline-block font-semibold underline underline-offset-4">Créer un compte pour réserver</Link>}
+          {openPickup && (
+            <Link href="/inscription/retrait" className={buttonVariants({ variant: "outline", size: "lg", className: "mt-5 w-full" })}>
+              Créer un compte pour réserver un panier
+            </Link>
+          )}
 
-          {!openPickup && <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
+          <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
             <h2 id="ce-que-nous-faisons" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
               Ce que nous faisons
             </h2>
             <ol className="mt-5 space-y-5">
-              {STEPS.map((st, i) => (
+              {(openPickup ? BASKET_STEPS : STEPS).map((st, i) => (
                 <li key={st.title} className="flex gap-4">
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-xs font-bold text-chip-ink" aria-hidden>
                     {i + 1}
@@ -90,9 +101,13 @@ export default async function LoginPage() {
               ))}
             </ol>
             <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
-              Pilote gratuit pour les boulangeries, sur demande et après validation de l’adresse. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
+              {openPickup ? (
+                <>Inscription gratuite pour les boulangeries, après validation de l’adresse. Les paniers payants se règlent <b className="font-semibold text-ink">en espèces</b> à la boulangerie, au moment du retrait.</>
+              ) : (
+                <>Pilote gratuit pour les boulangeries, sur demande et après validation de l’adresse. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.</>
+              )}
             </p>
-          </section>}
+          </section>
           <LegalFooter className="-mx-6 mt-10 lg:mx-0 lg:px-0" />
         </div>
       </div>

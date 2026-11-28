@@ -4,8 +4,6 @@ import { db, login } from "./helpers";
 
 test.skip(process.env.E2E_BASKETS !== "1", "Le parcours exige le mode retrait libre.");
 
-const asParisInput = (instant: Date) => `${parisDay(instant)}T${parisTime(instant)}`;
-
 test("un seul compte réserve le panier ; annulation et remise vérifiée en boutique", async ({ browser, page: bakery }) => {
   const neighbor = await browser.newPage();
   const rider = await browser.newPage();
@@ -26,13 +24,21 @@ test("un seul compte réserve le panier ; annulation et remise vérifiée en bou
     ]);
     await expect(rider).toHaveURL(/\/paniers$/);
 
+    // Publication depuis l'écran d'origine « Ce soir » : produit, quantité, prix, créneau de retrait
     const title = "Panier du quartier";
-    await bakery.getByLabel("Nom du panier").fill(title);
-    await bakery.getByLabel("Quantité dans le panier").fill("3 baguettes");
-    await bakery.getByLabel(/Contenu et informations/).fill("Pain du jour");
-    await bakery.getByLabel(/Prix total/).fill("3.50");
-    await bakery.getByLabel(/Début du retrait/).fill(asParisInput(new Date(Date.now() - 60_000)));
-    await bakery.getByLabel(/Fin du retrait/).fill(asParisInput(new Date(Date.now() + 3_600_000)));
+    await bakery.waitForLoadState("networkidle");
+    await bakery.getByRole("button", { name: "Plus de Pain" }).click();
+    await expect(bakery.getByRole("button", { name: "Ajouté" })).toBeVisible();
+    await bakery.getByLabel("Nom du panier (facultatif)").fill(title);
+    await bakery.getByLabel(/Informations utiles au retrait/).fill("Pain du jour");
+    await bakery.getByRole("radio", { name: "Vente" }).click();
+    await bakery.getByLabel("Prix du panier en euros").fill("3,50");
+    await bakery.getByRole("radio", { name: "Aujourd’hui" }).click();
+    const today = parisDay(new Date());
+    const startAt = new Date(Date.now() - 60_000);
+    const endAt = new Date(Date.now() + 3_600_000);
+    await bakery.getByLabel("Début du retrait").fill(parisDay(startAt) === today ? parisTime(startAt) : "00:00");
+    await bakery.getByLabel("Fin du retrait").fill(parisDay(endAt) === today ? parisTime(endAt) : "23:59");
     await bakery.getByRole("button", { name: "Publier le panier" }).click();
     await expect(bakery.getByText("Panier publié.")).toBeVisible();
     await Promise.all([neighbor.reload(), rider.reload()]);

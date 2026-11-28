@@ -47,6 +47,8 @@ export function cashDueCents(lines: SettlementLine[]): number {
 
 /** Modalité de règlement unique : en espèces, remis en main propre au moment de l'enlèvement */
 export const CASH_NOTICE = "Paiement en espèces, remis en main propre par le collecteur lors de l’enlèvement.";
+/** Modalité de règlement d'un panier : en espèces, à la boulangerie, au moment du retrait */
+export const BASKET_CASH_NOTICE = "Paiement en espèces, remis à la boulangerie au moment du retrait.";
 export const CASH_SHORT = "Paiement en espèces à l’enlèvement";
 
 const eur = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });

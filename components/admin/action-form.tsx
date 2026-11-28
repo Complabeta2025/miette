@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export interface FormResult {
   ok: boolean;
@@ -15,6 +16,7 @@ export function ActionForm({
   submitLabel = "Enregistrer",
   children,
   className,
+  buttonClassName,
   variant = "default",
   size = "md",
 }: {
@@ -22,8 +24,10 @@ export function ActionForm({
   submitLabel?: string;
   children?: React.ReactNode;
   className?: string;
+  /** Classes du bouton d'envoi (ex. pleine largeur) */
+  buttonClassName?: string;
   variant?: "default" | "outline" | "secondary" | "danger" | "success";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
@@ -34,7 +38,7 @@ export function ActionForm({
           {state.message}
         </Alert>
       )}
-      <Button type="submit" variant={variant} size={size} className="mt-3" disabled={pending}>
+      <Button type="submit" variant={variant} size={size} className={cn("mt-3", buttonClassName)} disabled={pending}>
         {pending ? "…" : submitLabel}
       </Button>
     </form>

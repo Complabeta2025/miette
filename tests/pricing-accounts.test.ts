@@ -106,3 +106,27 @@ describe("déclaration en pièces", () => {
     expect(declarationSchema.safeParse(item(2.5, "KG")).success).toBe(true);
   });
 });
+
+import { basketCategory, composeBasket } from "@/lib/domain/baskets";
+
+describe("composition d'un panier à publier", () => {
+  it("détaille le contenu par catégorie et résume la quantité", () => {
+    const r = composeBasket([{ category: "PAIN", qty: 2, unit: "KG" }, { category: "VIENNOISERIE", qty: 6, unit: "PIECES" }], "", "À retirer au comptoir.");
+    expect(r.title).toBe("Panier pain et viennoiseries");
+    expect(r.quantity).toBe("2 kg de pain · 6 viennoiseries");
+    expect(r.contents).toBe("Pain : 2 kg\nViennoiseries : 6 pièces\n\nÀ retirer au comptoir.");
+  });
+  it("respecte les limites du service (nom 80, quantité 60, contenu 1000) et garde le nom saisi", () => {
+    const four = composeBasket([{ category: "PAIN", qty: 12.5, unit: "KG" }, { category: "VIENNOISERIE", qty: 120, unit: "PIECES" }, { category: "PATISSERIE", qty: 45, unit: "PIECES" }, { category: "AUTRE", qty: 30, unit: "PIECES" }], "Mon panier", "x".repeat(3000));
+    expect(four.title).toBe("Mon panier");
+    expect(four.quantity.length).toBeLessThanOrEqual(60);
+    expect(four.contents.length).toBeLessThanOrEqual(1000);
+    expect(composeBasket([{ category: "PAIN", qty: 1, unit: "KG" }], "a".repeat(200), "").title.length).toBe(80);
+  });
+  it("choisit l'assiette d'un ancien panier d'après son texte", () => {
+    expect(basketCategory("8 croissants")).toBe("VIENNOISERIE");
+    expect(basketCategory("Tartelettes et éclairs")).toBe("PATISSERIE");
+    expect(basketCategory("3 baguettes")).toBe("PAIN");
+    expect(basketCategory("Quiches du jour")).toBe("AUTRE");
+  });
+});

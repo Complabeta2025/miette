@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Check } from "lucide-react";
 import { submitDeclaration, type ActionResult } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { CATEGORIES, type CategoryCode, type UnitCode } from "@/lib/domain/types";
 import { minutesUntil } from "@/lib/domain/time";
-import { PRODUCT_VISUALS, plateImgProps } from "@/lib/products";
+import { PRODUCT_VISUALS } from "@/lib/products";
+import { CategoryHero, CategoryThumbs, Plate, QuantityStepper, unitLabel } from "@/components/brand/category-hero";
 import { compressImage } from "@/lib/client/image";
 import { PhotoField } from "@/components/camera-capture";
 import { CASH_NOTICE, centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
@@ -15,7 +16,6 @@ import { cn } from "@/lib/utils";
 
 type Mode = "DON" | "VENTE";
 type Item = { qty: number; unit: UnitCode; mode: Mode; unitPriceCents: number | null };
-const EASE = "cubic-bezier(.22,1,.36,1)";
 
 export interface DeclarationFormProps {
   weekdayLabel: string;
@@ -26,9 +26,7 @@ export interface DeclarationFormProps {
 }
 
 const fmtNum = (n: number) => n.toLocaleString("fr-FR");
-const unitLabel = (u: UnitCode, n: number) => (u === "KG" ? "kg" : n > 1 ? "pièces" : "pièce");
 const fmtQty = (it: Item) => `${fmtNum(it.qty)} ${unitLabel(it.unit, it.qty)}`;
-const step = (u: UnitCode) => (u === "KG" ? 0.5 : 1);
 const itemTotal = (it: Item) => (it.mode === "VENTE" && it.unitPriceCents ? lineTotalCents(it.qty, it.unitPriceCents) : 0);
 const perUnit = (u: UnitCode) => (u === "KG" ? "€ / kg" : "€ / pièce");
 
@@ -58,34 +56,18 @@ function Countdown({ cutoff }: { cutoff: string }) {
   );
 }
 
-/** Assiette qui tourne lentement ; l'ombre reste fixe */
-function Plate({ src, className }: { src: string; className?: string }) {
-  return (
-    <div className={cn("drop-shadow-[0_26px_24px_rgba(60,38,15,0.22)]", className)}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img {...plateImgProps(src)} alt="" className="plate-spin h-full w-full object-contain" />
-    </div>
-  );
-}
-
 export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }: DeclarationFormProps) {
   const [state, action] = useActionState<ActionResult | null, FormData>(submitDeclaration, null);
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState(current === null);
   const [items, setItems] = useState<Partial<Record<CategoryCode, Item>>>(current?.items ?? {});
   const [cur, setCur] = useState(0);
-  const [draft, setDraft] = useState<string | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [priceText, setPriceText] = useState<Partial<Record<CategoryCode, string>>>(() =>
     Object.fromEntries(CATEGORIES.map((c) => [c, centsToInput((current?.items[c] ?? usual[c])?.unitPriceCents)])),
   );
   const dir = useRef(1);
-  const prev = useRef<number | null>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const titles = useRef<HTMLDivElement>(null);
-  const chip = useRef<HTMLSpanElement>(null);
-  const lastQty = useRef<string>("");
 
   useEffect(() => {
     if (state?.ok) {
@@ -101,79 +83,13 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
   const shown = items[cat] ?? defaultItem(cat);
   const selected = useMemo(() => CATEGORIES.filter((c) => items[c]), [items]);
 
-  // Transition des assiettes et des titres au changement de catégorie
-  useLayoutEffect(() => {
-    if (!editing) return;
-    const host = stage.current;
-    if (!host) return;
-    host.querySelectorAll<HTMLElement>("[data-plate]").forEach((el) => {
-      const i = Number(el.dataset.plate);
-      if (i === cur) {
-        el.style.visibility = "visible";
-        if (prev.current !== null && prev.current !== cur) {
-          el.animate(
-            [
-              { transform: `translate(${dir.current * 170}px,-150px) rotate(${dir.current * 80}deg) scale(.72)`, opacity: 0, filter: "blur(3px)" },
-              { transform: "none", opacity: 1, filter: "blur(0)" },
-            ],
-            { duration: 1100, easing: EASE, fill: "backwards" },
-          );
-        }
-      } else if (i === prev.current) {
-        el.animate(
-          [
-            { transform: "none", opacity: 1, filter: "blur(0)" },
-            { transform: `translate(${-dir.current * 150}px,70px) rotate(${-dir.current * 70}deg) scale(.82)`, opacity: 0, filter: "blur(3px)" },
-          ],
-          { duration: 950, easing: EASE, fill: "forwards" },
-        ).onfinish = () => {
-          if (Number(el.dataset.plate) !== cur) el.style.visibility = "hidden";
-        };
-      } else {
-        el.style.visibility = "hidden";
-      }
-    });
-    if (prev.current !== null && prev.current !== cur) {
-      titles.current?.querySelectorAll<HTMLElement>("[data-line]").forEach((el, k) =>
-        el.animate([{ transform: "translateY(105%)" }, { transform: "translateY(0)" }], { duration: 800, delay: k * 70, easing: EASE, fill: "backwards" }),
-      );
-    }
-    prev.current = cur;
-  }, [cur, editing]);
-
-  // Défilement du chiffre quand la quantité change
-  useLayoutEffect(() => {
-    const key = `${cat}:${shown.qty}:${shown.unit}`;
-    if (lastQty.current && lastQty.current !== key && chip.current) {
-      chip.current.animate([{ transform: `translateY(${dir.current * 55}%)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 550, easing: EASE });
-    }
-    lastQty.current = key;
-  }, [cat, shown.qty, shown.unit]);
-
   function go(i: number, d: number) {
     if (i === cur) return;
     dir.current = d;
-    setDraft(null);
     setCur(i);
   }
-  function bump(d: number) {
-    dir.current = d;
-    setDraft(null);
-    setItems((p) => {
-      const it = p[cat] ?? defaultItem(cat);
-      const qty = Math.max(step(it.unit), Math.round((it.qty + d * step(it.unit)) * 10) / 10);
-      return { ...p, [cat]: { ...it, qty } };
-    });
-  }
-  /** Saisie au clavier : pièces en nombre entier, kilos au dixième */
-  function typeQty(raw: string) {
-    const unit = (items[cat] ?? defaultItem(cat)).unit;
-    const clean = unit === "PIECES" ? raw.replace(/\D/g, "") : raw.replace(/[^\d,.]/g, "");
-    setDraft(clean);
-    const v = Number(clean.replace(",", "."));
-    if (clean === "" || !Number.isFinite(v) || v <= 0) return;
-    const qty = unit === "PIECES" ? Math.round(v) : Math.round(v * 10) / 10;
-    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), qty: Math.min(qty, 500) } }));
+  function setQty(qty: number) {
+    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), qty } }));
   }
   function toggle() {
     setItems((p) => {
@@ -304,77 +220,12 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
     <div>
       <h1 className="sr-only">Qu’avez-vous à donner ce soir ?</h1>
 
-      <div className="relative h-[340px] sm:h-[370px] lg:h-[540px]">
-        <div className="absolute left-0 top-3 z-10 lg:top-6">{side}</div>
-        {/* Indicateur de catégorie */}
-        <div className="absolute left-[-14px] top-[150px] flex flex-col gap-2.5 lg:left-[-28px] lg:top-1/2" aria-hidden>
-          {CATEGORIES.map((c, i) => (
-            <span key={c} className={cn("w-[3px] rounded-full bg-stone-300 transition-all duration-500 ease-[var(--ease-soft)]", i === cur ? "h-[18px] bg-ink" : "h-[3px]")} />
-          ))}
-        </div>
-        <div ref={stage} className="pointer-events-none absolute right-[-30px] top-0 aspect-square w-[66%] max-w-[300px] sm:max-w-[360px] lg:right-0 lg:top-1/2 lg:w-[min(52%,520px)] lg:max-w-none lg:-translate-y-1/2" aria-hidden>
-          {CATEGORIES.map((c, i) => (
-            <div key={c} data-plate={i} className="absolute inset-0" style={{ visibility: i === 0 ? "visible" : "hidden" }}>
-              <Plate src={PRODUCT_VISUALS[c].image} className="h-full w-full" />
-            </div>
-          ))}
-        </div>
-        <div ref={titles} className="absolute bottom-0 left-0 right-0 lg:bottom-auto lg:right-auto lg:top-1/2 lg:-translate-y-1/2" aria-live="polite">
-          <span className="block overflow-hidden">
-            <span data-line className="block text-2xl font-light uppercase leading-tight tracking-wide text-ink lg:text-4xl xl:text-5xl">{visual.article}</span>
-          </span>
-          <span className="block overflow-hidden">
-            <span data-line className={cn("block font-extrabold uppercase leading-none tracking-tight text-ink", visual.plural.length > 12 ? "text-[32px] lg:text-7xl xl:text-8xl" : visual.plural.length > 9 ? "text-[36px] lg:text-7xl xl:text-8xl" : "text-[40px] lg:text-8xl xl:text-9xl")}>
-              {visual.plural}
-            </span>
-          </span>
-        </div>
-      </div>
+      <CategoryHero cur={cur} dir={dir.current} side={side} />
 
       {/* Sous le héros : contrôles à gauche, choix et envoi à droite sur ordinateur */}
       <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-x-16">
       <div>
-      {/* Quantité */}
-      <div className="mt-5 flex items-center gap-3">
-        <div className={cn("flex h-16 w-[72px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[14px] transition-colors duration-500", included ? "bg-chip text-chip-ink" : "bg-stone-100 text-soft")}>
-          <span ref={chip} className="flex flex-col items-center" aria-live="polite">
-            <input
-              aria-label={`Quantité de ${visual.label} (${unitLabel(shown.unit, 2)})`}
-              inputMode={shown.unit === "PIECES" ? "numeric" : "decimal"}
-              value={draft ?? fmtNum(shown.qty)}
-              onChange={(e) => typeQty(e.target.value)}
-              onFocus={(e) => e.currentTarget.select()}
-              onBlur={() => setDraft(null)}
-              className="w-16 bg-transparent text-center text-2xl font-extrabold leading-none tracking-tight outline-none"
-            />
-            <span className="mt-1 text-[10px] font-semibold">{unitLabel(shown.unit, shown.qty)}</span>
-          </span>
-        </div>
-        <button type="button" onClick={() => bump(-1)} aria-label={`Moins de ${visual.label}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white text-lg text-ink transition-transform duration-300 active:scale-90">
-          −
-        </button>
-        <button type="button" onClick={() => bump(1)} aria-label={`Plus de ${visual.label}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white text-lg text-ink transition-transform duration-300 active:scale-90">
-          +
-        </button>
-        <div className="ml-auto flex flex-col items-end gap-2">
-          <div className="flex gap-4 text-xs font-semibold" role="radiogroup" aria-label={`Unité pour ${visual.label}`}>
-            {(["KG", "PIECES"] as const).map((u) => (
-              <button key={u} type="button" role="radio" aria-checked={shown.unit === u} onClick={() => setUnit(u)} className={cn("border-b-[1.5px] pb-1 transition-colors duration-300", shown.unit === u ? "border-ink text-ink" : "border-transparent text-mute")}>
-                {u === "KG" ? "kg" : "pièces"}
-              </button>
-            ))}
-          </div>
-          <button type="button" aria-pressed={included} onClick={toggle} className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors duration-300", included ? "bg-ok text-white" : "border border-stone-300 text-ink")}>
-            {included ? (
-              <>
-                <Check className="h-3.5 w-3.5" aria-hidden /> Ajouté
-              </>
-            ) : (
-              "Ajouter"
-            )}
-          </button>
-        </div>
-      </div>
+      <QuantityStepper catKey={cat} label={visual.label} qty={shown.qty} unit={shown.unit} included={included} onQty={setQty} onUnit={setUnit} onToggle={toggle} />
       <p className="mt-4 min-h-10 text-xs leading-relaxed text-soft">
         {visual.desc}
         {usual[cat] && ` D’habitude : ${fmtQty(usual[cat]!)}.`}
@@ -416,33 +267,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
 
       </div>
       <div>
-      {/* Vignettes */}
-      <div className="mt-3 flex items-end gap-1 lg:mt-5 lg:gap-3">
-        <button type="button" aria-label="Catégorie précédente" onClick={() => go((cur + 3) % 4, -1)} className="flex h-12 w-7 items-center justify-center text-ink">
-          ←
-        </button>
-        {CATEGORIES.map((c, i) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => go(i, i > cur ? 1 : -1)}
-            aria-label={`${PRODUCT_VISUALS[c].label}${items[c] ? ` (${fmtQty(items[c]!)})` : ""}`}
-            aria-current={i === cur}
-            className={cn("relative flex flex-1 flex-col items-center gap-2 text-[11px] transition-colors duration-300", i === cur ? "font-semibold text-ink" : "text-mute")}
-          >
-            <span className={cn("absolute right-[calc(50%-30px)] top-[-6px] z-10 flex h-4 w-4 items-center justify-center rounded-full bg-ok text-white shadow-[0_0_0_2px_#fff] transition-transform duration-500 ease-[var(--ease-soft)]", items[c] ? "scale-100" : "scale-0")} aria-hidden>
-              <Check className="h-2.5 w-2.5" />
-            </span>
-            <span className={cn("block h-[50px] w-[50px] rounded-full transition-[transform,box-shadow] duration-500 ease-[var(--ease-soft)]", i === cur && "-translate-y-1.5 scale-110 shadow-[0_0_0_2px_#fff,0_0_0_3px_var(--color-ink)]")}>
-              <Plate src={PRODUCT_VISUALS[c].image} className="h-full w-full" />
-            </span>
-            {PRODUCT_VISUALS[c].label}
-          </button>
-        ))}
-        <button type="button" aria-label="Catégorie suivante" onClick={() => go((cur + 1) % 4, 1)} className="flex h-12 w-7 items-center justify-center text-ink">
-          →
-        </button>
-      </div>
+      <CategoryThumbs cur={cur} onGo={go} checked={(c) => !!items[c]} describe={(c) => (items[c] ? fmtQty(items[c]!) : null)} />
 
       {/* Photo et envoi */}
       <div className="mt-8 space-y-4 lg:mt-6">
