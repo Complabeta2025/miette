@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ROLE_HOME } from "@/lib/auth-rules";
+import { EXPIRED_SESSION_URL, sessionIsAlive } from "@/lib/session";
 import { BRAND } from "@/lib/brand";
 import { PRODUCT_VISUALS } from "@/lib/products";
 import { LoginForm } from "./login-form";
@@ -20,7 +21,10 @@ const SLIDES = [
 
 export default async function LoginPage() {
   const session = await auth();
-  if (session?.user) redirect(ROLE_HOME[session.user.role]);
+  if (session?.user) {
+    // Compte encore valide : on va à son espace ; sinon on ferme la session périmée
+    redirect((await sessionIsAlive(session.user.id)) ? ROLE_HOME[session.user.role] : EXPIRED_SESSION_URL);
+  }
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-6 pb-10 pt-6">
       <ClearPageCache />
