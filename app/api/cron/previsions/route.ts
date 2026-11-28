@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { bakeryForecast } from "@/lib/services/forecast";
+import { forecastEnabled } from "@/lib/features";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ function authorized(req: Request): boolean {
  * ce qui permet de mesurer ensuite la précision réellement obtenue.
  */
 export async function GET(req: Request) {
+  if (!forecastEnabled()) return new Response("Not found", { status: 404 });
   if (!authorized(req)) return Response.json({ error: "Non autorisé" }, { status: 401 });
   const bakeries = await prisma.bakery.findMany({ where: { active: true }, select: { id: true } });
   let done = 0;

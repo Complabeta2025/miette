@@ -25,6 +25,8 @@ export async function saveBakery(_p: FormResult | null, fd: FormData): Promise<F
   const admin = await requireRole("ADMIN");
   const id = String(fd.get("id") ?? "");
   const parsed = bakerySchema.safeParse(formToObject(fd, ["closedDays"]));
+  // La production moyenne n'est plus saisie dans le pilote : on conserve la valeur déjà enregistrée.
+  if (parsed.success) delete (parsed.data as Record<string, unknown>).avgDailyProductionKg;
   if (!parsed.success) return firstIssue(parsed.error);
   const b = id
     ? await prisma.bakery.update({ where: { id }, data: parsed.data })

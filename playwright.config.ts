@@ -39,6 +39,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/connexion`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL: E2E_DB, AUTH_URL: `http://localhost:${PORT}`, WEATHER_PROVIDER: "off" },
+    env: { DATABASE_URL: E2E_DB, AUTH_URL: `http://localhost:${PORT}`, WEATHER_PROVIDER: "off", FORECAST_ENABLED: process.env.E2E_FORECAST === "1" ? "true" : "" },
   },
 });

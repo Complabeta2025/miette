@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { db, login } from "./helpers";
 
-test("le boulanger voit sa prévision, ses explications et la précision réellement constatée", async ({ page }) => {
+const ON = process.env.E2E_FORECAST === "1";
+const forecastTest = ON ? test : test.skip;
+
+forecastTest("le boulanger voit sa prévision, ses explications et la précision réellement constatée", async ({ page }) => {
   await login(page, "roquette@miette.test");
   await page.getByRole("link", { name: "Prévision" }).click();
   await expect(page.getByRole("heading", { name: "Prévision", level: 1 })).toBeVisible();
@@ -21,7 +24,7 @@ test("le boulanger voit sa prévision, ses explications et la précision réelle
   expect(n * 2).toBe(Math.round(n * 2));
 });
 
-test("la prévision est enregistrée pour mesurer sa précision ensuite", async ({ page }) => {
+forecastTest("la prévision est enregistrée pour mesurer sa précision ensuite", async ({ page }) => {
   await login(page, "oberkampf@miette.test");
   await page.goto("/boulangerie/prevision");
   await expect(page.getByText(/d’invendus attendus/)).toBeVisible();
@@ -31,7 +34,7 @@ test("la prévision est enregistrée pour mesurer sa précision ensuite", async 
   expect(logged[0].predictedKg * 2).toBe(Math.round(logged[0].predictedKg * 2));
 });
 
-test("une boulangerie neuve voit combien de jours il manque, sans fausse prévision", async ({ page }) => {
+forecastTest("une boulangerie neuve voit combien de jours il manque, sans fausse prévision", async ({ page }) => {
   const bcrypt = await import("bcryptjs");
   const bakery = await db.bakery.create({
     data: { name: "Nouvelle Fournée e2e", address: "1 rue Neuve", postalCode: "75011", lat: 48.86, lng: 2.37 },
@@ -44,7 +47,7 @@ test("une boulangerie neuve voit combien de jours il manque, sans fausse prévis
   await expect(page.getByText(/d’invendus attendus/)).toHaveCount(0);
 });
 
-test("l'admin suit la précision de chaque boulangerie", async ({ page }) => {
+forecastTest("l'admin suit la précision de chaque boulangerie", async ({ page }) => {
   await login(page, "admin@miette.test");
   await page.getByRole("link", { name: "Prévisions" }).click();
   await expect(page.getByRole("heading", { name: "Précision des prévisions" })).toBeVisible();
@@ -53,8 +56,35 @@ test("l'admin suit la précision de chaque boulangerie", async ({ page }) => {
   await expect(page.getByRole("columnheader", { name: "Erreur (rétro-test)" })).toBeVisible();
 });
 
-test("le point d'entrée quotidien des prévisions est protégé", async ({ request }) => {
+forecastTest("le point d'entrée quotidien des prévisions est protégé", async ({ request }) => {
   expect((await request.get("/api/cron/previsions")).status()).toBe(401);
   const ok = await request.get("/api/cron/previsions", { headers: { Authorization: `Bearer ${process.env.CRON_SECRET ?? "dev-cron-secret"}` } });
   expect([200, 401]).toContain(ok.status());
+});
+
+// --- Mode pilote : prévision désactivée (paramètre FORECAST_ENABLED absent) ---
+const offTest = ON ? test.skip : test;
+
+offTest("pilote : aucun menu ni conseil de production pour la boulangerie", async ({ page }) => {
+  await login(page, "roquette@miette.test");
+  await expect(page.getByRole("link", { name: "Prévision" })).toHaveCount(0);
+  await page.goto("/boulangerie/historique");
+  await expect(page.getByText(/Taux d.invendus|production moyenne/i)).toHaveCount(0);
+  await expect(page.getByText(/Pour limiter le gaspillage/)).toHaveCount(0);
+});
+
+offTest("pilote : les adresses directes de la prévision n'existent pas", async ({ page, request }) => {
+  await login(page, "roquette@miette.test");
+  expect((await page.goto("/boulangerie/prevision"))!.status()).toBe(404);
+  const cron = await request.get("/api/cron/previsions", { headers: { authorization: "Bearer x" } });
+  expect(cron.status()).toBe(404);
+});
+
+offTest("pilote : l'admin n'a ni menu ni page de prévision, et aucune météo n'est enregistrée", async ({ page }) => {
+  await login(page, "admin@miette.test");
+  await expect(page.getByRole("link", { name: "Prévisions" })).toHaveCount(0);
+  expect((await page.goto("/admin/previsions"))!.status()).toBe(404);
+  await page.goto("/admin/boulangeries");
+  await page.getByRole("link", { name: /Roquette/ }).first().click();
+  await expect(page.getByLabel(/Production moyenne/)).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { forecastEnabled } from "@/lib/features";
 import { requireBakery } from "@/lib/session";
 import { bakeryHistory } from "@/lib/services/bakery-stats";
 import { formatDayLong, formatDayShort } from "@/lib/domain/time";
@@ -52,6 +53,7 @@ export default async function HistoryPage() {
         </CardContent>
       </Card>
 
+      {forecastEnabled() && (
       <Card>
         <CardHeader>
           <CardTitle>Taux d&apos;invendus</CardTitle>
@@ -79,6 +81,7 @@ export default async function HistoryPage() {
           <ProductionForm value={h.bakery.avgDailyProductionKg} />
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>

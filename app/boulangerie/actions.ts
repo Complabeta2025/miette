@@ -1,5 +1,6 @@
 "use server";
 
+import { forecastEnabled } from "@/lib/features";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
@@ -69,6 +70,7 @@ export async function reportIssue(_prev: ActionResult | null, fd: FormData): Pro
 
 export async function setProduction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const user = await requireBakery();
+  if (!forecastEnabled()) return { ok: false, message: "Fonction indisponible pour le pilote." };
   const raw = String(fd.get("avgDailyProductionKg") ?? "").replace(",", ".").trim();
   const parsed = productionSchema.safeParse({ avgDailyProductionKg: raw === "" ? null : Number(raw) });
   if (!parsed.success) return { ok: false, message: "Valeur invalide." };

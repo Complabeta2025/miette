@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { forecastEnabled } from "@/lib/features";
 import { forecastAccuracy } from "@/lib/services/forecast";
 import { MIN_DAYS, MODEL_LABELS, TARGET_MAE_KG } from "@/lib/domain/forecast";
 import { PageTitle } from "@/components/admin/page-title";
@@ -11,6 +13,7 @@ const NB = " ";
 const kg = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}${NB}kg`);
 
 export default async function ForecastAccuracyPage() {
+  if (!forecastEnabled()) notFound();
   const rows = await forecastAccuracy();
   const reached = rows.filter((r) => r.status === "cible_atteinte").length;
   return (
