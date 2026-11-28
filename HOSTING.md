@@ -33,12 +33,12 @@ backup    ──▶ chaque nuit ~03:15 UTC : pg_dump + photos → archive chiffr
 | Instance BASIC2-A2C-4G (production) | 24 h/24 | **16,79** (tarif publié) |
 | Block Storage 5K, 50 Go | 0,000130 €/Go/h | ≈ 4,75 |
 | Object Storage (sauvegardes) | 20 Go, One Zone 0,00803 €/Go/mois (Multi-AZ : 0,01606) | ≈ 0,16 à 0,32 ; sortie : 75 Go gratuits/mois |
-| Adresse IPv4 publique | non incluse dans le prix de l'instance | **à confirmer dans la console** |
+| Adresse IPv4 publique | non incluse dans l'instance | 3,65 (0,005 €/h, tarif publié) |
 | Résend (e-mails) | Free : 3 000/mois, 100/jour, 1 webhook | 0 (Pro : 20 $/mois si besoin de plus) |
 | Nom de domaine | 1 domaine + sous-domaine mail | ≈ 1 €/mois (estimation, **non vérifiée**) |
-| **Production** | | **≈ 23 € HT + IPv4** |
-| Préproduction (instance équivalente, éteignable) | 16,79 + 20 Go ≈ 1,9 + bucket | ≈ 19 € HT tant qu'elle est allumée |
-| **Total avec préproduction allumée en permanence** | | **≈ 42 € HT + 2 IPv4** |
+| **Production** (avec IPv4 : 0,005 €/h ≈ 3,65 €) | | **≈ 25,5 € HT** |
+| Préproduction (une instance, voir `docs/PREPROD.md`) | instance 16,79 + IPv4 3,65 + 30 Go 2,85 + bucket ≤ 0,08 | **≈ 23,4 € HT** tant qu'elle est allumée |
+| **Total production + préproduction allumées en permanence** | | **≈ 49 € HT** |
 
 Postes variables : IPv4, snapshots (0,000049 €/Go/h), dépassement d'Object Storage, domaine, passage de Resend en Pro
 (100 e-mails/jour maximum en Free ; 1 seul point d'entrée webhook en Free, donc pas de webhook de rebonds sur la
