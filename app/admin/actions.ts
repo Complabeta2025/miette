@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { appendAudit, audit } from "@/lib/audit";
 import { requireRole } from "@/lib/session";
 import { bakerySchema, collectorSchema, destinationSchema, formToObject, settingsSchema, userSchema } from "@/lib/validation/admin";
-import { generateRoutes, RouteLockedError } from "@/lib/services/routes";
+import { cancelStop, generateRoutes, moveStop, PlanError, RouteLockedError, validateRoute } from "@/lib/services/routes";
 import type { FormResult } from "@/components/admin/action-form";
 import { CATEGORIES } from "@/lib/domain/types";
 import { dayToDate } from "@/lib/domain/time";
@@ -187,7 +187,7 @@ export async function generateRoutesAction(_p: FormResult | null, fd: FormData):
     if (r.routes.length === 0) return { ok: true, message: "Aucune déclaration à collecter pour ce jour." };
     return {
       ok: true,
-      message: `${r.routes.length} tournée(s) calculée(s) — ${r.plan.totalKg} kg estimés (distances : ${r.source === "osrm" ? "OSRM" : "vol d'oiseau × détour"}).${r.plan.overCapacity ? " ⚠ Capacité dépassée." : ""}`,
+      message: `${r.routes.length} tournée(s) calculée(s) — ${r.plan.totalKg} kg estimés (distances estimées : ${r.source === "osrm" ? "OSRM" : "vol d'oiseau × détour"}).${r.plan.needsReload ? " Charge supérieure à un chargement : retour au dépôt entre deux rotations." : ""}${r.plan.overCapacity ? " ⚠ Arrêt(s) reporté(s) faute de capacité : à traiter avant validation." : ""}`,
     };
   } catch (e) {
     if (e instanceof RouteLockedError) return fail(e.message);
@@ -208,6 +208,42 @@ export async function reassignRoute(_p: FormResult | null, fd: FormData): Promis
   await audit({ actorId: admin.id, action: "TOURNEE_REAFFECTEE", entity: "Route", entityId: id, payload: { collectorId } });
   revalidatePath("/admin/tournees");
   return { ok: true, message: "Collecteur modifié." };
+}
+
+export async function moveStopAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    await moveStop(String(fd.get("stopId")), fd.get("direction") === "up" ? "up" : "down", admin.id);
+  } catch (e) {
+    if (e instanceof PlanError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Ordre modifié : validez à nouveau le plan." };
+}
+
+export async function cancelStopAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    await cancelStop(String(fd.get("stopId")), admin.id);
+  } catch (e) {
+    if (e instanceof PlanError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Arrêt annulé." };
+}
+
+export async function validateRouteAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    await validateRoute(String(fd.get("id")), admin.id);
+  } catch (e) {
+    if (e instanceof PlanError) return fail(`Plan non validable : ${e.message}`);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Plan validé." };
 }
 
 // ---------- Affectation des destinations ----------

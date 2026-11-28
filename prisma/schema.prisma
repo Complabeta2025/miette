@@ -211,6 +211,8 @@ model Route {
   status      RouteStatus  @default(PLANIFIEE)
   estimatedKg Float        @default(0)
   distanceKm  Float        @default(0)
+  /// Plan relu et validé par l'admin (remis à zéro si la tournée est recalculée)
+  validatedAt DateTime?
   startedAt   DateTime?
   endedAt     DateTime?
   createdAt   DateTime     @default(now())

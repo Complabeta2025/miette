@@ -112,3 +112,31 @@ describe("planRoutes", () => {
     expect(r.routes.flatMap((x) => x.stopIds)).toHaveLength(50);
   });
 });
+
+import { planViolations } from "@/lib/domain/routing";
+
+describe("validation du plan par l'admin", () => {
+  it("bloque une rotation au-delà de la capacité et un arrêt reporté non traité", () => {
+    const p = planViolations(
+      [
+        { trip: 1, estimatedKg: 50, status: "A_FAIRE", name: "A" },
+        { trip: 1, estimatedKg: 40, status: "A_FAIRE", name: "B" },
+        { trip: 0, estimatedKg: 100, status: "REPORTE", name: "C" },
+      ],
+      80,
+    );
+    expect(p).toHaveLength(2);
+  });
+  it("accepte deux rotations sous la capacité ; un arrêt annulé ne compte plus", () => {
+    expect(
+      planViolations(
+        [
+          { trip: 1, estimatedKg: 60, status: "A_FAIRE", name: "A" },
+          { trip: 2, estimatedKg: 40, status: "A_FAIRE", name: "B" },
+          { trip: 0, estimatedKg: 100, status: "ANNULE", name: "C" },
+        ],
+        80,
+      ),
+    ).toEqual([]);
+  });
+});

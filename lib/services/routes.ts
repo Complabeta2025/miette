@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
-import { planRoutes } from "@/lib/domain/routing";
+import { planRoutes, planViolations } from "@/lib/domain/routing";
 import { dayToDate, parisDay, isBeforeCutoff } from "@/lib/domain/time";
 import { distanceMatrix } from "@/lib/routing";
 import { getSettings } from "./settings";
@@ -48,7 +48,7 @@ export async function generateRoutes(day: string, actorId: string | null) {
   const plan =
     stops.length > 0
       ? planRoutes(depot, stops, collectors.map((c) => ({ id: c.id, capacityKg: c.capacityKg })), { matrix })
-      : { routes: [], totalKg: 0, totalCapacityKg: 0, overCapacity: false };
+      : { routes: [], totalKg: 0, totalCapacityKg: 0, overCapacity: false, needsReload: false };
 
   return prisma.$transaction(async (tx) => {
     await tx.route.deleteMany({ where: { date, status: "PLANIFIEE" } });
@@ -110,4 +110,52 @@ export async function ensureTodayRoutes(now = new Date()) {
   const latest = bakeries.map((b) => b.declarationCutoff).sort().at(-1) ?? "17:00";
   if (isBeforeCutoff(latest, now)) return;
   await generateRoutes(day, null);
+}
+
+export class PlanError extends Error {}
+
+/** Déplace un arrêt d'un cran dans sa rotation (plan non démarré uniquement) ; invalide le plan */
+export async function moveStop(stopId: string, direction: "up" | "down", actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const stop = await tx.pickupStop.findUniqueOrThrow({ where: { id: stopId }, include: { route: true } });
+    if (stop.route.status !== "PLANIFIEE") throw new PlanError("Tournée déjà démarrée : l'ordre ne peut plus changer.");
+    const siblings = await tx.pickupStop.findMany({ where: { routeId: stop.routeId, trip: stop.trip, status: "A_FAIRE" }, orderBy: { order: "asc" } });
+    const i = siblings.findIndex((x) => x.id === stop.id);
+    const j = direction === "up" ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= siblings.length) return;
+    const other = siblings[j];
+    // échange en deux temps pour ne jamais avoir deux arrêts au même rang
+    await tx.pickupStop.update({ where: { id: stop.id }, data: { order: -1 } });
+    await tx.pickupStop.update({ where: { id: other.id }, data: { order: stop.order } });
+    await tx.pickupStop.update({ where: { id: stop.id }, data: { order: other.order } });
+    await tx.route.update({ where: { id: stop.routeId }, data: { validatedAt: null } });
+    await appendAudit(tx, { actorId, action: "TOURNEE_ORDRE_MODIFIE", entity: "Route", entityId: stop.routeId, payload: { stopId, direction } });
+  });
+}
+
+/** Annule un arrêt reporté (décision de l'admin, motif tracé) */
+export async function cancelStop(stopId: string, actorId: string) {
+  return prisma.$transaction(async (tx) => {
+    const stop = await tx.pickupStop.findUniqueOrThrow({ where: { id: stopId } });
+    if (stop.status !== "REPORTE" && stop.status !== "A_FAIRE") throw new PlanError("Cet arrêt est déjà traité.");
+    await tx.pickupStop.update({ where: { id: stopId }, data: { status: "ANNULE", reason: "ANNULE_ADMIN" } });
+    await appendAudit(tx, { actorId, action: "ARRET_ANNULE", entity: "PickupStop", entityId: stopId, payload: { previous: stop.status, reason: "ANNULE_ADMIN" } });
+  });
+}
+
+/** Valide le plan : refusé tant qu'une rotation dépasse la capacité ou qu'un arrêt reporté n'est pas traité */
+export async function validateRoute(routeId: string, actorId: string) {
+  const route = await prisma.route.findUniqueOrThrow({
+    where: { id: routeId },
+    include: { collector: true, stops: { include: { bakery: { select: { name: true } } } } },
+  });
+  const problems = planViolations(
+    route.stops.map((s) => ({ trip: s.trip, estimatedKg: s.estimatedKg, status: s.status, name: s.bakery.name })),
+    route.collector.capacityKg,
+  );
+  if (problems.length > 0) throw new PlanError(problems.join(" "));
+  await prisma.$transaction(async (tx) => {
+    await tx.route.update({ where: { id: routeId }, data: { validatedAt: new Date() } });
+    await appendAudit(tx, { actorId, action: "TOURNEE_VALIDEE", entity: "Route", entityId: routeId, payload: { stops: route.stops.length } });
+  });
 }

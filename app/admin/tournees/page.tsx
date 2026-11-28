@@ -3,7 +3,8 @@ import { declarationStatus } from "@/lib/services/admin-stats";
 import { getSettings } from "@/lib/services/settings";
 import { dayToDate, formatDateTime, formatDayLong, parisDay } from "@/lib/domain/time";
 import { formatKg } from "@/lib/domain/conversion";
-import { ROUTE_STATUS_LABELS, STOP_STATUS_LABELS, TRANSPORT_LABELS } from "@/lib/domain/types";
+import { ROUTE_STATUS_LABELS, STOP_REASONS, STOP_STATUS_LABELS, TRANSPORT_LABELS } from "@/lib/domain/types";
+import { formatEuros } from "@/lib/domain/pricing";
 import { PageTitle } from "@/components/admin/page-title";
 import { DayPicker } from "@/components/admin/day-picker";
 import { ActionForm } from "@/components/admin/action-form";
@@ -12,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { CapacityBar } from "@/components/collector/capacity-bar";
 import { RouteMapLazy } from "@/components/collector/route-map-lazy";
-import { generateRoutesAction, reassignRoute } from "../actions";
+import { cancelStopAction, generateRoutesAction, moveStopAction, reassignRoute, validateRouteAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tournées" };
@@ -80,7 +81,24 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <CapacityBar kg={r.estimatedKg} capacity={r.collector.capacityKg} />
+            {[...new Set(r.stops.filter((s) => s.trip > 0).map((s) => s.trip))].map((t) => (
+              <CapacityBar
+                key={t}
+                kg={Math.round(r.stops.filter((s) => s.trip === t && s.status !== "ANNULE").reduce((a, s) => a + s.estimatedKg, 0) * 10) / 10}
+                capacity={r.collector.capacityKg}
+                label={`Rotation ${t} · charge estimée`}
+              />
+            ))}
+            <p className="text-xs text-stone-600">Distance totale estimée ({r.distanceKm.toLocaleString("fr-FR")} km) : ce n’est pas un itinéraire routier confirmé.</p>
+            {r.status === "PLANIFIEE" && (
+              r.validatedAt ? (
+                <p className="text-sm font-semibold text-ok">Plan validé le {formatDateTime(r.validatedAt)}</p>
+              ) : (
+                <ActionForm action={validateRouteAction} submitLabel="Valider le plan" size="sm">
+                  <input type="hidden" name="id" value={r.id} />
+                </ActionForm>
+              )
+            )}
             <div className="grid gap-4 lg:grid-cols-2">
               <ol className="space-y-2 text-sm">
                 {r.stops.map((s) => (
@@ -89,12 +107,32 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
                       <strong>{s.order}. {s.bakery.name}</strong>
                       <br />
                       estimé {formatKg(s.estimatedKg)}
-                      {s.status === "COLLECTE" && ` · pesé ${formatKg(Math.round(s.collections.reduce((a, c) => a + c.actualWeightKg, 0) * 10) / 10)}`}
+                      {(s.status === "COLLECTE" || s.status === "PARTIEL") && ` · pesé ${formatKg(Math.round(s.collections.reduce((a, c) => a + c.actualWeightKg, 0) * 10) / 10)}`}
                       {s.collectedAt && ` · ${formatDateTime(s.collectedAt)}`}
                       {s.temperatureC !== null && ` · ${s.temperatureC} °C`}
                       {s.visualCheckOk === false && " · ⚠ non conforme"}
+                      {s.reason && ` · motif : ${STOP_REASONS[s.reason] ?? s.reason}`}
+                      {s.cashDueCents !== null && ` · espèces dues ${formatEuros(s.cashDueCents)}, remises ${s.cashReceivedCents !== null ? formatEuros(s.cashReceivedCents) : "—"}`}
                     </span>
-                    <Badge>{STOP_STATUS_LABELS[s.status]}</Badge>
+                    <span className="flex flex-col items-end gap-1">
+                      <Badge>{STOP_STATUS_LABELS[s.status]}</Badge>
+                      {s.trip > 0 && <span className="text-xs text-stone-600">rotation {s.trip}</span>}
+                      {r.status === "PLANIFIEE" && s.status === "A_FAIRE" && (
+                        <span className="flex gap-1">
+                          <ActionForm action={moveStopAction} submitLabel="↑" size="sm" variant="outline" className="[&>button]:mt-0">
+                            <input type="hidden" name="stopId" value={s.id} /><input type="hidden" name="direction" value="up" />
+                          </ActionForm>
+                          <ActionForm action={moveStopAction} submitLabel="↓" size="sm" variant="outline" className="[&>button]:mt-0">
+                            <input type="hidden" name="stopId" value={s.id} /><input type="hidden" name="direction" value="down" />
+                          </ActionForm>
+                        </span>
+                      )}
+                      {s.status === "REPORTE" && (
+                        <ActionForm action={cancelStopAction} submitLabel="Annuler cet arrêt" size="sm" variant="outline" className="[&>button]:mt-0">
+                          <input type="hidden" name="stopId" value={s.id} />
+                        </ActionForm>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ol>

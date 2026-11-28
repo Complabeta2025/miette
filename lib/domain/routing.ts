@@ -267,3 +267,24 @@ export function googleMapsUrl(p: Point, mode: "bicycling" | "driving" = "bicycli
 export function wazeUrl(p: Point): string {
   return `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
 }
+
+/**
+ * Contrôle d'un plan avant validation par l'admin : aucune rotation au-delà de la capacité,
+ * aucun arrêt reporté non traité. Renvoie la liste des problèmes (vide = plan validable).
+ */
+export function planViolations(
+  stops: { trip: number; estimatedKg: number; status: string; name: string }[],
+  capacityKg: number,
+): string[] {
+  const problems: string[] = [];
+  const trips = new Map<number, number>();
+  for (const s of stops) {
+    if (s.status === "REPORTE") problems.push(`${s.name} est reporté faute de place : annulez-le ou replanifiez-le.`);
+    if (s.status === "ANNULE" || s.status === "REPORTE") continue;
+    trips.set(s.trip, (trips.get(s.trip) ?? 0) + s.estimatedKg);
+  }
+  for (const [t, kg] of [...trips].sort((a, b) => a[0] - b[0])) {
+    if (kg > capacityKg + 1e-9) problems.push(`Rotation ${t} : ${Math.round(kg * 10) / 10} kg pour ${capacityKg} kg de capacité.`);
+  }
+  return problems;
+}
