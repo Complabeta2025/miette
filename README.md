@@ -1,4 +1,4 @@
-# Mie claire — collecte mutualisée des invendus de boulangerie
+# Loopain — collecte mutualisée des invendus de boulangerie
 
 MVP d'une application web pour organiser la **collecte quotidienne des invendus** de quelques boulangeries pilotes (Paris 11e et arrondissements voisins), afin de les donner, de les transformer (chapelure, croûtons, bière…) ou de les valoriser en méthanisation.
 
@@ -7,7 +7,7 @@ MVP d'une application web pour organiser la **collecte quotidienne des invendus*
 - **Admin** : gère les boulangeries, les collecteurs et les destinations, affecte les collectes, suit les indicateurs, exporte le CSV et génère les récapitulatifs PDF mensuels.
 
 > ⚠️ **Avertissement réglementaire**
-> Mie claire **aide à la traçabilité**, mais **ne remplace pas les obligations sanitaires** des boulangeries, du collecteur et des destinataires : plan de maîtrise sanitaire / HACCP, règles d'hygiène du transport de denrées, contrôles de la DDPP, règles propres au don alimentaire. La case « contrôle visuel » et le relevé de température sont des aides simplifiées, pas une procédure HACCP complète. Le récapitulatif PDF est un **document informatif, non fiscal** : ce n'est pas un reçu fiscal de don.
+> Loopain **aide à la traçabilité**, mais **ne remplace pas les obligations sanitaires** des boulangeries, du collecteur et des destinataires : plan de maîtrise sanitaire / HACCP, règles d'hygiène du transport de denrées, contrôles de la DDPP, règles propres au don alimentaire. La case « contrôle visuel » et le relevé de température sont des aides simplifiées, pas une procédure HACCP complète. Le récapitulatif PDF est un **document informatif, non fiscal** : ce n'est pas un reçu fiscal de don.
 
 ---
 

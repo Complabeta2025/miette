@@ -4,6 +4,7 @@ import { appendAudit } from "@/lib/audit";
 import { toKg } from "@/lib/domain/conversion";
 import { addDays, dayToDate, isBeforeCutoff, parisDay } from "@/lib/domain/time";
 import type { CategoryCode, UnitCode } from "@/lib/domain/types";
+import { lineTotalCents } from "@/lib/domain/pricing";
 import type { DeclarationInput } from "@/lib/validation/declaration";
 import { getSettings } from "./settings";
 import { refreshPlannedRoutes } from "./routes";
@@ -59,6 +60,7 @@ export async function saveDeclaration(params: {
     }
     for (const item of params.input.items) {
       const estimatedKg = toKg(item.qty, item.unit, item.category, settings.pieceToKg);
+      const totalPriceCents = item.mode === "VENTE" && item.unitPriceCents ? lineTotalCents(item.qty, item.unitPriceCents) : null;
       const d = await tx.pickupDeclaration.create({
         data: {
           bakeryId: params.bakeryId,
@@ -67,6 +69,9 @@ export async function saveDeclaration(params: {
           estimatedQty: item.qty,
           unit: item.unit,
           estimatedKg,
+          mode: item.mode,
+          unitPriceCents: item.mode === "VENTE" ? item.unitPriceCents : null,
+          totalPriceCents,
           photoUrl: keepPhoto,
           createdById: params.userId,
         },
@@ -76,7 +81,7 @@ export async function saveDeclaration(params: {
         action: "DECLARATION",
         entity: "PickupDeclaration",
         entityId: d.id,
-        payload: { day, bakeryId: params.bakeryId, category: item.category, qty: item.qty, unit: item.unit, estimatedKg },
+        payload: { day, bakeryId: params.bakeryId, category: item.category, qty: item.qty, unit: item.unit, estimatedKg, mode: item.mode, unitPriceCents: item.unitPriceCents, totalPriceCents },
       });
     }
   });
@@ -84,7 +89,15 @@ export async function saveDeclaration(params: {
   await refreshPlannedRoutes(day, params.userId);
 }
 
-/** Quantités habituelles par catégorie (moyenne des 4 dernières semaines, unité la plus fréquente) */
+export interface UsualItem {
+  qty: number;
+  unit: UnitCode;
+  mode: "DON" | "VENTE";
+  unitPriceCents: number | null;
+}
+
+/** Quantités habituelles par catégorie (moyenne des 4 dernières semaines, unité la plus fréquente),
+ *  avec le dernier mode (don / vente) et le dernier prix pratiqués */
 export async function usualQuantities(bakeryId: string, today = parisDay()) {
   const rows = await prisma.pickupDeclaration.findMany({
     where: {
@@ -92,9 +105,10 @@ export async function usualQuantities(bakeryId: string, today = parisDay()) {
       nothingToDeclare: false,
       date: { gte: dayToDate(addDays(today, -28)), lt: dayToDate(today) },
     },
-    select: { category: true, estimatedQty: true, unit: true },
+    select: { category: true, estimatedQty: true, unit: true, mode: true, unitPriceCents: true, date: true },
+    orderBy: { date: "asc" },
   });
-  const out: Partial<Record<CategoryCode, { qty: number; unit: UnitCode }>> = {};
+  const out: Partial<Record<CategoryCode, UsualItem>> = {};
   const groups = new Map<CategoryCode, typeof rows>();
   for (const r of rows) {
     if (!r.category) continue;
@@ -105,7 +119,14 @@ export async function usualQuantities(bakeryId: string, today = parisDay()) {
     const unit: UnitCode = kg.length >= list.length / 2 ? "KG" : "PIECES";
     const same = list.filter((r) => r.unit === unit);
     const avg = same.reduce((s, r) => s + r.estimatedQty, 0) / same.length;
-    out[cat] = { unit, qty: unit === "KG" ? Math.max(0.5, Math.round(avg * 2) / 2) : Math.max(1, Math.round(avg)) };
+    const last = list[list.length - 1];
+    const lastPrice = [...list].reverse().find((r) => r.unitPriceCents)?.unitPriceCents ?? null;
+    out[cat] = {
+      unit,
+      qty: unit === "KG" ? Math.max(0.5, Math.round(avg * 2) / 2) : Math.max(1, Math.round(avg)),
+      mode: last.mode,
+      unitPriceCents: lastPrice,
+    };
   }
   return out;
 }

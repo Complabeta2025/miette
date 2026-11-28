@@ -30,8 +30,8 @@ export default async function BakeryTonight() {
       : {
           nothing: decls.some((d) => d.nothingToDeclare),
           items: Object.fromEntries(
-            decls.filter((d) => d.category).map((d) => [d.category, { qty: d.estimatedQty, unit: d.unit }]),
-          ) as Partial<Record<CategoryCode, { qty: number; unit: UnitCode }>>,
+            decls.filter((d) => d.category).map((d) => [d.category, { qty: d.estimatedQty, unit: d.unit, mode: d.mode, unitPriceCents: d.unitPriceCents }]),
+          ) as Partial<Record<CategoryCode, { qty: number; unit: UnitCode; mode: "DON" | "VENTE"; unitPriceCents: number | null }>>,
         };
   const closedToday = bakery.closedDays.includes(parisWeekday());
 

@@ -12,6 +12,9 @@ import { generateRoutes, RouteLockedError } from "@/lib/services/routes";
 import type { FormResult } from "@/components/admin/action-form";
 import { CATEGORIES } from "@/lib/domain/types";
 import { dayToDate } from "@/lib/domain/time";
+import { geocode } from "@/lib/geocode";
+import { appUrl, sendEmail } from "@/lib/notifications";
+import { BRAND } from "@/lib/brand";
 
 const fail = (message: string): FormResult => ({ ok: false, message });
 const firstIssue = (e: { issues: { message: string }[] }) => fail(e.issues[0]?.message ?? "Données invalides.");
@@ -42,21 +45,34 @@ export async function toggleBakery(_p: FormResult | null, fd: FormData): Promise
   return { ok: true, message: b.active ? "Boulangerie désactivée." : "Boulangerie réactivée." };
 }
 
-/** Géocodage via le service public Géoplateforme (IGN), sans clé ni traçage */
+/** Géocodage d'une adresse (formulaire boulangerie) */
 export async function geocodeAddress(q: string): Promise<{ lat: number; lng: number; label: string } | null> {
   await requireRole("ADMIN");
-  if (q.trim().length < 5) return null;
-  try {
-    const res = await fetch(`https://data.geopf.fr/geocodage/search?limit=1&q=${encodeURIComponent(q)}`, {
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string } }[] };
-    const f = json.features?.[0];
-    return f ? { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], label: f.properties.label } : null;
-  } catch {
-    return null;
-  }
+  return geocode(q);
+}
+
+/** Valide une inscription en ligne : active la boulangerie et ses comptes */
+export async function approveBakery(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  const id = String(fd.get("id"));
+  const b = await prisma.bakery.findUniqueOrThrow({ where: { id }, include: { users: { select: { email: true } } } });
+  await prisma.$transaction(async (tx) => {
+    await tx.bakery.update({ where: { id }, data: { active: true, pendingApproval: false } });
+    await tx.user.updateMany({ where: { bakeryId: id }, data: { active: true } });
+    await appendAudit(tx, { actorId: admin.id, action: "INSCRIPTION_VALIDEE", entity: "Bakery", entityId: id });
+  });
+  await Promise.all(
+    b.users.map((u) =>
+      sendEmail({
+        to: u.email,
+        subject: `${BRAND.name} — votre compte est activé`,
+        text: `Bonjour,\n\nVotre boulangerie « ${b.name} » est maintenant inscrite sur ${BRAND.name}. Vous pouvez vous connecter : ${appUrl("/connexion")}\n\nL'équipe ${BRAND.name}`,
+      }),
+    ),
+  );
+  revalidatePath("/admin/boulangeries");
+  revalidatePath("/admin");
+  return { ok: true, message: "Inscription validée : la boulangerie et son compte sont actifs." };
 }
 
 // ---------- Destinations ----------

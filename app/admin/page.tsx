@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { dashboardStats, declarationStatus } from "@/lib/services/admin-stats";
 import { addDays, formatDayShort, parisDay } from "@/lib/domain/time";
 import { formatKg } from "@/lib/domain/conversion";
+import { formatEuros } from "@/lib/domain/pricing";
 import { CATEGORIES, CATEGORY_LABELS, DESTINATION_TYPE_LABELS } from "@/lib/domain/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,10 +23,11 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
   const period = PERIODS.includes(Number(sp.jours)) ? Number(sp.jours) : 30;
   const today = parisDay();
   const from = addDays(today, -(period - 1));
-  const [s, decl, openIssues] = await Promise.all([
+  const [s, decl, openIssues, pending] = await Promise.all([
     dashboardStats(from, today),
     declarationStatus(today),
     prisma.issue.count({ where: { status: "OUVERT" } }),
+    prisma.bakery.count({ where: { pendingApproval: true } }),
   ]);
   const unassigned = s.byDestination.find((d) => d.type === null)?.kg ?? 0;
   const declared = decl.filter((d) => d.status !== "MANQUANTE").length;
@@ -47,16 +49,22 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         </nav>
       </PageTitle>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Collecté" value={formatKg(s.totalKg)} hint={`${period} derniers jours`} />
         <Kpi label="Tournées" value={String(s.routeCount)} hint={`${s.totalKm.toLocaleString("fr-FR")} km parcourus`} />
         <Kpi label="Efficacité" value={s.kgPerKm === null ? "—" : `${s.kgPerKm.toLocaleString("fr-FR")} kg/km`} />
         <Kpi label="CO₂ évité (estim.)" value={`${s.co2Kg.toLocaleString("fr-FR")} kg`} hint={`Hypothèse : ${s.co2Factor.toLocaleString("fr-FR")} kg CO₂e / kg`} />
+        <Kpi label="Ventes déclarées" value={formatEuros(s.salesCents)} hint={`${formatKg(s.salesKg)} vendus, le reste en don`} />
         <Kpi label="Aujourd'hui" value={`${declared}/${decl.length}`} hint="boulangeries ont déclaré" />
       </div>
 
-      {(openIssues > 0 || unassigned > 0) && (
+      {(openIssues > 0 || unassigned > 0 || pending > 0) && (
         <div className="flex flex-wrap gap-2">
+          {pending > 0 && (
+            <Link href="/admin/boulangeries" className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
+              {pending} inscription{pending > 1 ? "s" : ""} à valider →
+            </Link>
+          )}
           {openIssues > 0 && (
             <Link href="/admin/signalements" className="rounded-full bg-chip px-4 py-2 text-sm font-semibold text-chip-ink">
               {openIssues} signalement{openIssues > 1 ? "s" : ""} ouvert{openIssues > 1 ? "s" : ""} →

@@ -9,9 +9,11 @@ import { CATEGORIES, type CategoryCode, type UnitCode } from "@/lib/domain/types
 import { minutesUntil } from "@/lib/domain/time";
 import { PRODUCT_VISUALS } from "@/lib/products";
 import { compressImage } from "@/lib/client/image";
+import { centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
 import { cn } from "@/lib/utils";
 
-type Item = { qty: number; unit: UnitCode };
+type Mode = "DON" | "VENTE";
+type Item = { qty: number; unit: UnitCode; mode: Mode; unitPriceCents: number | null };
 const EASE = "cubic-bezier(.22,1,.36,1)";
 
 export interface DeclarationFormProps {
@@ -26,6 +28,8 @@ const fmtNum = (n: number) => n.toLocaleString("fr-FR");
 const unitLabel = (u: UnitCode, n: number) => (u === "KG" ? "kg" : n > 1 ? "pièces" : "pièce");
 const fmtQty = (it: Item) => `${fmtNum(it.qty)} ${unitLabel(it.unit, it.qty)}`;
 const step = (u: UnitCode) => (u === "KG" ? 0.5 : 1);
+const itemTotal = (it: Item) => (it.mode === "VENTE" && it.unitPriceCents ? lineTotalCents(it.qty, it.unitPriceCents) : 0);
+const perUnit = (u: UnitCode) => (u === "KG" ? "€ / kg" : "€ / pièce");
 
 function useCountdown(cutoff: string) {
   const [now, setNow] = useState<Date | null>(null);
@@ -70,6 +74,10 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
   const [items, setItems] = useState<Partial<Record<CategoryCode, Item>>>(current?.items ?? {});
   const [cur, setCur] = useState(0);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [priceText, setPriceText] = useState<Partial<Record<CategoryCode, string>>>(() =>
+    Object.fromEntries(CATEGORIES.map((c) => [c, centsToInput((current?.items[c] ?? usual[c])?.unitPriceCents)])),
+  );
   const dir = useRef(1);
   const prev = useRef<number | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -86,7 +94,8 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
 
   const cat = CATEGORIES[cur];
   const visual = PRODUCT_VISUALS[cat];
-  const defaultItem = (c: CategoryCode): Item => usual[c] ?? { qty: c === "PAIN" ? 2 : 1, unit: c === "PAIN" || c === "AUTRE" ? "KG" : "PIECES" };
+  const defaultItem = (c: CategoryCode): Item =>
+    usual[c] ?? { qty: c === "PAIN" ? 2 : 1, unit: c === "PAIN" || c === "AUTRE" ? "KG" : "PIECES", mode: "DON", unitPriceCents: null };
   const shown = items[cat] ?? defaultItem(cat);
   const selected = useMemo(() => CATEGORIES.filter((c) => items[c]), [items]);
 
@@ -162,11 +171,42 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
   }
   function setUnit(unit: UnitCode) {
     if (shown.unit === unit) return;
-    setItems((p) => ({ ...p, [cat]: { unit, qty: unit === "KG" ? 1 : 5 } }));
+    // Le prix unitaire change de sens (par kg / par pièce) : on le fait ressaisir
+    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), unit, qty: unit === "KG" ? 1 : 5, unitPriceCents: null } }));
+    setPriceText((t) => ({ ...t, [cat]: "" }));
+  }
+  function setMode(mode: Mode) {
+    setLocalError(null);
+    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), mode } }));
+  }
+  function setPrice(text: string) {
+    setLocalError(null);
+    setPriceText((t) => ({ ...t, [cat]: text }));
+    const cents = parseEuros(text);
+    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), mode: "VENTE", unitPriceCents: cents && cents > 0 ? cents : null } }));
   }
   function send(nothing: boolean) {
+    if (!nothing) {
+      const missing = selected.find((c) => items[c]!.mode === "VENTE" && !items[c]!.unitPriceCents);
+      if (missing) {
+        go(CATEGORIES.indexOf(missing), CATEGORIES.indexOf(missing) > cur ? 1 : -1);
+        setLocalError(`Indiquez le prix de vente pour « ${PRODUCT_VISUALS[missing].label} ».`);
+        return;
+      }
+    }
+    setLocalError(null);
     const fd = new FormData();
-    fd.set("payload", JSON.stringify(nothing ? { nothing: true } : { nothing: false, items: selected.map((c) => ({ category: c, ...items[c]! })) }));
+    fd.set(
+      "payload",
+      JSON.stringify(
+        nothing
+          ? { nothing: true }
+          : {
+              nothing: false,
+              items: selected.map((c) => ({ category: c, qty: items[c]!.qty, unit: items[c]!.unit, mode: items[c]!.mode, unitPriceCents: items[c]!.mode === "VENTE" ? items[c]!.unitPriceCents : null })),
+            },
+      ),
+    );
     void (async () => {
       if (!nothing && photo) fd.set("photo", await compressImage(photo));
       startTransition(() => action(fd));
@@ -207,10 +247,19 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
                   <span className="text-sm text-soft">
                     <span className="block font-semibold text-ink">{PRODUCT_VISUALS[c].label} :</span>
                     {fmtQty(current.items[c]!)}
+                    <span className="block text-xs">
+                      {current.items[c]!.mode === "VENTE" ? `Vente · ${formatEuros(itemTotal(current.items[c]!))}` : "Don gratuit"}
+                    </span>
                   </span>
                 </li>
               ))}
             </ul>
+          )}
+          {!current.nothing && declared.some((c) => current.items[c]!.mode === "VENTE") && (
+            <p className="mt-5 text-sm text-soft">
+              Montant des ventes du jour :{" "}
+              <b className="text-base font-extrabold text-ink">{formatEuros(declared.reduce((t, c) => t + itemTotal(current.items[c]!), 0))}</b>
+            </p>
           )}
         </div>
         {locked ? (
@@ -305,6 +354,39 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
         {usual[cat] && ` D’habitude : ${fmtQty(usual[cat]!)}.`}
       </p>
 
+      {/* Don ou vente */}
+      <div className="mt-1 flex flex-wrap items-center gap-3">
+        <div className="flex rounded-full bg-stone-100 p-1 text-xs font-semibold" role="radiogroup" aria-label={`Don ou vente pour ${visual.label}`}>
+          {(["DON", "VENTE"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="radio"
+              aria-checked={shown.mode === m}
+              onClick={() => setMode(m)}
+              className={cn("rounded-full px-4 py-1.5 transition-colors duration-300", shown.mode === m ? "bg-white text-ink shadow-[0_2px_6px_-2px_rgba(0,0,0,0.2)]" : "text-soft")}
+            >
+              {m === "DON" ? "Don gratuit" : "Vente"}
+            </button>
+          ))}
+        </div>
+        {shown.mode === "VENTE" && (
+          <label className="flex items-center gap-2 text-xs text-soft">
+            <span className="sr-only">Prix de vente pour {visual.label}</span>
+            <input
+              inputMode="decimal"
+              placeholder="0,00"
+              value={priceText[cat] ?? ""}
+              onChange={(e) => setPrice(e.target.value)}
+              aria-label={`Prix de vente pour ${visual.label}`}
+              className="h-9 w-20 rounded-full border border-stone-300 bg-white px-3 text-right text-sm font-semibold text-ink focus:border-ink focus:outline-none focus-visible:outline-none"
+            />
+            {perUnit(shown.unit)}
+            {shown.unitPriceCents ? <b className="font-semibold text-ink">= {formatEuros(lineTotalCents(shown.qty, shown.unitPriceCents))}</b> : null}
+          </label>
+        )}
+      </div>
+
       {/* Vignettes */}
       <div className="mt-3 flex items-end gap-1">
         <button type="button" aria-label="Catégorie précédente" onClick={() => go((cur + 3) % 4, -1)} className="flex h-12 w-7 items-center justify-center text-ink">
@@ -350,10 +432,12 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
               <span key={c}>
                 {k > 0 && " · "}
                 <b className="font-semibold text-ink">{PRODUCT_VISUALS[c].label}</b> {fmtQty(items[c]!)}
+                {items[c]!.mode === "VENTE" ? ` (${items[c]!.unitPriceCents ? formatEuros(itemTotal(items[c]!)) : "prix à saisir"})` : " (don)"}
               </span>
             ))
           )}
         </p>
+        {localError && <Alert variant="danger">{localError}</Alert>}
         {state && !state.ok && <Alert variant="danger">{state.message}</Alert>}
         <button
           type="button"

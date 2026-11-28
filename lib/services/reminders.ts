@@ -32,8 +32,8 @@ export async function sendDueReminders(now = new Date()) {
     if (!due || !b.email) continue;
     await sendEmail({
       to: b.email,
-      subject: `Mie claire — pensez à déclarer vos invendus avant ${b.declarationCutoff}`,
-      text: `Bonjour,\n\nVous n'avez pas encore déclaré vos invendus du jour. Il vous reste jusqu'à ${b.declarationCutoff}.\nUn clic suffit, même s'il n'y a rien : ${appUrl("/boulangerie")}\n\nMerci !\nL’équipe Mie claire`,
+      subject: `Loopain — pensez à déclarer vos invendus avant ${b.declarationCutoff}`,
+      text: `Bonjour,\n\nVous n'avez pas encore déclaré vos invendus du jour. Il vous reste jusqu'à ${b.declarationCutoff}.\nUn clic suffit, même s'il n'y a rien : ${appUrl("/boulangerie")}\n\nMerci !\nL’équipe Loopain`,
     });
     await audit({ actorId: null, action: "RAPPEL_ENVOYE", entity: "Bakery", entityId: b.id, payload: { day } });
     sent.push(b.name);

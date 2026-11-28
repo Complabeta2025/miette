@@ -20,6 +20,9 @@ export interface CollectionRow {
   category: string | null;
   estimatedKg: number | null;
   actualKg: number;
+  mode: "Don" | "Vente" | null;
+  unitPriceCents: number | null;
+  totalPriceCents: number | null;
   destination: string | null;
   destinationType: string | null;
   collectedAt: Date | null;
@@ -46,7 +49,7 @@ export async function collectionRows(f: CollectionFilter): Promise<CollectionRow
   const declarations = await prisma.pickupDeclaration.findMany({
     where: { date: { gte: dayToDate(f.from), lte: dayToDate(f.to) }, ...(f.bakeryId ? { bakeryId: f.bakeryId } : {}), category: { not: null } },
   });
-  const est = new Map(declarations.map((d) => [`${d.bakeryId}|${dateToDay(d.date)}|${d.category}`, d.estimatedKg]));
+  const decl = new Map(declarations.map((d) => [`${d.bakeryId}|${dateToDay(d.date)}|${d.category}`, d]));
 
   return stops.flatMap((s): CollectionRow[] => {
     const day = dateToDay(s.route.date);
@@ -61,27 +64,36 @@ export async function collectionRows(f: CollectionFilter): Promise<CollectionRow
       visualCheckOk: s.visualCheckOk,
       notes: s.notes,
     };
-    if (s.collections.length === 0) return [{ ...common, id: s.id, category: null, estimatedKg: null, actualKg: 0, destination: null, destinationType: null }];
-    return s.collections.map((c) => ({
+    if (s.collections.length === 0)
+      return [{ ...common, id: s.id, category: null, estimatedKg: null, actualKg: 0, mode: null, unitPriceCents: null, totalPriceCents: null, destination: null, destinationType: null }];
+    return s.collections.map((c) => {
+      const d = decl.get(`${s.bakeryId}|${day}|${c.category}`);
+      return {
       ...common,
       id: c.id,
       category: CATEGORY_LABELS[c.category],
-      estimatedKg: est.get(`${s.bakeryId}|${day}|${c.category}`) ?? null,
+      estimatedKg: d?.estimatedKg ?? null,
       actualKg: c.actualWeightKg,
+      mode: d ? (d.mode === "VENTE" ? ("Vente" as const) : ("Don" as const)) : null,
+      unitPriceCents: d?.mode === "VENTE" ? d.unitPriceCents : null,
+      totalPriceCents: d?.mode === "VENTE" ? d.totalPriceCents : null,
       destination: c.destination?.name ?? null,
       destinationType: c.destination ? DESTINATION_TYPE_LABELS[c.destination.type] : null,
-    }));
+      };
+    });
   });
 }
 
 export const CSV_HEADER = [
   "Date", "Boulangerie", "Adresse", "Collecteur", "Statut", "Catégorie", "Poids estimé (kg)", "Poids réel (kg)",
+  "Don ou vente", "Prix unitaire (€)", "Montant (€)",
   "Destination", "Type de destination", "Heure d'enlèvement", "Température (°C)", "Contrôle visuel conforme", "Note",
 ];
 
 export function toCsvRow(r: CollectionRow): CsvValue[] {
   return [
     r.day, r.bakery, r.address, r.collector, r.status, r.category, r.estimatedKg, r.actualKg,
+    r.mode, r.unitPriceCents !== null ? r.unitPriceCents / 100 : null, r.totalPriceCents !== null ? r.totalPriceCents / 100 : null,
     r.destination, r.destinationType,
     r.collectedAt ? new Intl.DateTimeFormat("fr-FR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }).format(r.collectedAt) : null,
     r.temperatureC, r.visualCheckOk, r.notes,

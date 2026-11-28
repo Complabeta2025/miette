@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ROLE_HOME } from "@/lib/auth-rules";
@@ -37,6 +38,14 @@ export default async function LoginPage() {
         Déclarez vos invendus du soir en quelques secondes. Ils trouveront une seconde vie.
       </p>
       <LoginForm />
+      <div className="mt-6 flex items-center justify-between text-sm">
+        <Link href="/mot-de-passe-oublie" className="text-soft underline-offset-4 hover:text-ink hover:underline">
+          Mot de passe oublié&nbsp;?
+        </Link>
+        <Link href="/inscription" className="font-semibold text-ink underline underline-offset-4">
+          Créer un compte
+        </Link>
+      </div>
     </main>
   );
 }

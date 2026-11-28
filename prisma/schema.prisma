@@ -58,6 +58,12 @@ enum IssueType {
   AUTRE
 }
 
+/// Les invendus sont donnés gratuitement ou vendus à prix réduit
+enum SaleMode {
+  DON
+  VENTE
+}
+
 enum IssueStatus {
   OUVERT
   RESOLU
@@ -75,8 +81,22 @@ model User {
   active       Boolean    @default(true)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  resetTokens  PasswordResetToken[]
 
   @@index([bakeryId])
+}
+
+/// Jeton de réinitialisation du mot de passe (seule l'empreinte SHA-256 est stockée)
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Bakery {
@@ -95,6 +115,8 @@ model Bakery {
   declarationCutoff String              @default("17:00")
   /// Jours de fermeture : 0 = dimanche … 6 = samedi
   closedDays        Int[]               @default([])
+  /// Inscription en ligne en attente de validation par l'admin
+  pendingApproval   Boolean             @default(false)
   /// Production quotidienne moyenne estimée (kg), optionnelle : sert au calcul du taux d'invendus
   avgDailyProductionKg Float?
   active            Boolean             @default(true)
@@ -162,6 +184,12 @@ model PickupDeclaration {
   estimatedKg      Float     @default(0)
   photoUrl         String?
   nothingToDeclare Boolean   @default(false)
+  /// Don gratuit ou vente
+  mode             SaleMode  @default(DON)
+  /// Prix unitaire en centimes (par kg ou par pièce selon `unit`), si vente
+  unitPriceCents   Int?
+  /// Montant total en centimes (quantité × prix unitaire), si vente
+  totalPriceCents  Int?
   createdById      String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt

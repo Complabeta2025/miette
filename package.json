@@ -1,8 +1,8 @@
 {
-  "name": "mie-claire",
+  "name": "loopain",
   "version": "0.1.0",
   "private": true,
-  "description": "Mie claire — collecte mutualisée des invendus de boulangerie",
+  "description": "Loopain — collecte mutualisée des invendus de boulangerie",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

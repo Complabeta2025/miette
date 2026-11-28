@@ -11,12 +11,19 @@ test("parcours boulangerie : déclarer, modifier, historique, signaler", async (
   await login(page, EMAIL);
   await expect(page.getByRole("heading", { name: /Qu’avez-vous à donner/ })).toBeAttached();
 
-  // Carrousel : on ajuste la quantité de pain (ce qui l'ajoute) puis on envoie
+  // Carrousel : on ajuste la quantité de pain (ce qui l'ajoute)
   await page.getByRole("button", { name: "Plus de Pain" }).click();
   await expect(page.getByRole("button", { name: "Ajouté" })).toBeVisible();
+
+  // Vente : un prix est obligatoire
+  await page.getByRole("radio", { name: "Vente" }).click();
+  await page.getByRole("button", { name: /Envoyer ma déclaration/ }).click();
+  await expect(page.getByText(/Indiquez le prix de vente/)).toBeVisible();
+  await page.getByLabel("Prix de vente pour Pain").fill("2,50");
   await page.getByRole("button", { name: /Envoyer ma déclaration/ }).click();
   await expect(page.getByText("Déclaration du jour envoyée")).toBeVisible();
   await expect(page.getByText(/Pain\s:/)).toBeVisible();
+  await expect(page.getByText(/Montant des ventes du jour/)).toBeVisible();
 
   // Modification : rien à déclarer
   await page.getByRole("button", { name: "Modifier ma déclaration" }).click();

@@ -12,7 +12,11 @@ export async function dashboardStats(from: string, to: string) {
   const t = dayToDate(to);
   const settings = await getSettings();
 
-  const [byDayCat, byBakery, byDest, routes, kgByMode] = await Promise.all([
+  const [sales, byDayCat, byBakery, byDest, routes, kgByMode] = await Promise.all([
+    prisma.pickupDeclaration.aggregate({
+      where: { date: { gte: f, lte: t }, mode: "VENTE" },
+      _sum: { totalPriceCents: true, estimatedKg: true },
+    }),
     prisma.$queryRaw<{ day: string; category: CategoryCode; kg: number }[]>(Prisma.sql`
       SELECT to_char(r.date, 'YYYY-MM-DD') AS day, c.category::text AS category, SUM(c."actualWeightKg")::float AS kg
       FROM "Collection" c
@@ -75,6 +79,8 @@ export async function dashboardStats(from: string, to: string) {
     kgPerKm: totalKm > 0 ? Math.round((totalKg / totalKm) * 10) / 10 : null,
     co2Kg: Math.round(co2),
     co2Factor: settings.co2PerKgFood,
+    salesCents: sales._sum.totalPriceCents ?? 0,
+    salesKg: Math.round((sales._sum.estimatedKg ?? 0) * 10) / 10,
     daily,
     byCategory,
     byBakery: byBakery.map((b) => ({ ...b, kg: Math.round(b.kg * 10) / 10 })),
