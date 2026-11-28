@@ -11,6 +11,8 @@ import { NavLinks } from "@/components/collector/nav-links";
 import { buttonVariants } from "@/components/ui/button";
 import { OfflinePrefetch } from "@/components/collector/offline-prefetch";
 import { PendingBadge } from "@/components/collector/pending-badge";
+import { DesktopMap } from "@/components/collector/desktop-map";
+import { getSettings } from "@/lib/services/settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Tournée du jour" };
@@ -21,7 +23,7 @@ export default async function CollectorHome() {
   const user = await requireCollector();
   await ensureTodayRoutes();
   const day = parisDay();
-  const route = await collectorTodayRoute(user.collectorId, day);
+  const [route, settings] = await Promise.all([collectorTodayRoute(user.collectorId, day), getSettings()]);
 
   if (!route) {
     return (
@@ -43,6 +45,7 @@ export default async function CollectorHome() {
   const next = route.stops.find((s) => s.status === "A_FAIRE");
 
   return (
+    <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-10">
     <div className="space-y-4">
       <OfflinePrefetch urls={["/collecteur/carte", ...route.stops.map((s) => `/collecteur/arret/${s.id}`)]} />
       <div className="flex items-center justify-between">
@@ -113,6 +116,24 @@ export default async function CollectorHome() {
           </li>
         ))}
       </ol>
+    </div>
+    <aside className="sticky top-32 hidden lg:block" aria-label="Carte de la tournée">
+      <DesktopMap
+        depot={{ lat: settings.depotLat, lng: settings.depotLng, name: settings.depotName }}
+        mode={mode}
+        stops={route.stops.map((s) => ({
+          id: s.id,
+          order: s.order,
+          name: s.bakery.name,
+          address: `${s.bakery.address}, ${s.bakery.postalCode}`,
+          lat: s.bakery.lat,
+          lng: s.bakery.lng,
+          done: s.status !== "A_FAIRE",
+          href: `/collecteur/arret/${s.id}`,
+          label: `Estimé ${formatKg(s.estimatedKg)}`,
+        }))}
+      />
+    </aside>
     </div>
   );
 }

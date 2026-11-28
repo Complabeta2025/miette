@@ -32,52 +32,64 @@ export default async function LoginPage() {
     redirect((await sessionIsAlive(session.user.id)) ? ROLE_HOME[session.user.role] : EXPIRED_SESSION_URL);
   }
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col overflow-hidden px-6 pb-10 pt-6">
+    <main className="mx-auto min-h-dvh max-w-md overflow-hidden px-6 pb-10 pt-6 lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-0 lg:p-0">
       <ClearPageCache />
-      <Logo />
-      <div className="relative mt-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">{BRAND.tagline}</p>
-        <PlateCarousel slides={SLIDES} className="mt-2 h-[240px]" />
-      </div>
-      <h1 className="mt-8 text-[28px] font-light leading-[1.15] text-ink">
-        Bonjour,
-        <br />
-        <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
-      </h1>
-      <p className="mb-8 mt-3 text-sm leading-relaxed text-soft">
-        {BRAND.name} récupère chaque soir les invendus des boulangeries pour leur donner une seconde vie&nbsp;: dons, vente à prix réduit ou transformation.
-      </p>
-      <LoginForm />
-      <div className="mt-6 flex items-center justify-between text-sm">
-        <Link href="/mot-de-passe-oublie" className="text-soft underline-offset-4 hover:text-ink hover:underline">
-          Mot de passe oublié&nbsp;?
-        </Link>
-        <Link href="/inscription" className="font-semibold text-ink underline underline-offset-4">
-          Créer un compte
-        </Link>
+      {/* Présentation */}
+      <div className="lg:flex lg:flex-col lg:justify-between lg:bg-stone-50 lg:px-16 lg:py-12 xl:px-24">
+        <Logo />
+        <div className="relative mt-10 lg:mt-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">{BRAND.tagline}</p>
+          <PlateCarousel slides={SLIDES} className="mt-2 h-[240px] lg:mt-6 lg:h-[420px] xl:h-[500px]" />
+        </div>
+        <div>
+          <h1 className="mt-8 text-[28px] font-light leading-[1.15] text-ink lg:mt-0 lg:text-5xl xl:text-6xl">
+            Bonjour,
+            <br />
+            <span className="font-extrabold">qu’est-ce qui reste au fournil&nbsp;?</span>
+          </h1>
+          <p className="mb-8 mt-3 text-sm leading-relaxed text-soft lg:mb-0 lg:mt-5 lg:max-w-xl lg:text-base">
+            {BRAND.name} récupère chaque soir les invendus des boulangeries pour leur donner une seconde vie&nbsp;: dons, vente à prix réduit ou transformation.
+          </p>
+        </div>
       </div>
 
-      <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
-        <h2 id="ce-que-nous-faisons" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
-          Ce que nous faisons
-        </h2>
-        <ol className="mt-5 space-y-5">
-          {STEPS.map((st, i) => (
-            <li key={st.title} className="flex gap-4">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-xs font-bold text-chip-ink" aria-hidden>
-                {i + 1}
-              </span>
-              <span className="text-sm leading-relaxed text-soft">
-                <b className="block font-semibold text-ink">{st.title}</b>
-                {st.text}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
-          Inscription gratuite pour les boulangeries. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
-        </p>
-      </section>
+      {/* Connexion */}
+      <div className="lg:flex lg:flex-col lg:justify-center lg:overflow-y-auto lg:px-16 lg:py-12 xl:px-28">
+        <div className="lg:mx-auto lg:w-full lg:max-w-md">
+          <h2 className="mb-6 hidden text-2xl font-bold text-ink lg:block">Connexion</h2>
+          <LoginForm />
+          <div className="mt-6 flex items-center justify-between text-sm">
+            <Link href="/mot-de-passe-oublie" className="text-soft underline-offset-4 hover:text-ink hover:underline">
+              Mot de passe oublié&nbsp;?
+            </Link>
+            <Link href="/inscription" className="font-semibold text-ink underline underline-offset-4">
+              Créer un compte
+            </Link>
+          </div>
+
+          <section aria-labelledby="ce-que-nous-faisons" className="mt-14 border-t border-line pt-8">
+            <h2 id="ce-que-nous-faisons" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">
+              Ce que nous faisons
+            </h2>
+            <ol className="mt-5 space-y-5">
+              {STEPS.map((st, i) => (
+                <li key={st.title} className="flex gap-4">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-chip text-xs font-bold text-chip-ink" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span className="text-sm leading-relaxed text-soft">
+                    <b className="block font-semibold text-ink">{st.title}</b>
+                    {st.text}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-6 rounded-2xl bg-stone-100 px-4 py-3 text-xs leading-relaxed text-soft">
+              Inscription gratuite pour les boulangeries. Les ventes se règlent <b className="font-semibold text-ink">en espèces</b>, en main propre, au moment de l’enlèvement.
+            </p>
+          </section>
+        </div>
+      </div>
     </main>
   );
 }

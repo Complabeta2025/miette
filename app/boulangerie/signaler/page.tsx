@@ -12,9 +12,11 @@ export default async function ReportPage() {
   const user = await requireBakery();
   const issues = await prisma.issue.findMany({ where: { bakeryId: user.bakeryId }, orderBy: { createdAt: "desc" }, take: 5 });
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Signaler un problème</h1>
-      <IssueForm />
+    <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 lg:space-y-0">
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Signaler un problème</h1>
+        <IssueForm />
+      </div>
       {issues.length > 0 && (
         <section>
           <h2 className="mb-2 text-lg font-bold">Mes derniers signalements</h2>

@@ -291,33 +291,36 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
     <div>
       <h1 className="sr-only">Qu’avez-vous à donner ce soir ?</h1>
 
-      <div className="relative h-[340px] sm:h-[370px]">
-        <div className="absolute left-0 top-3 z-10">{side}</div>
+      <div className="relative h-[340px] sm:h-[370px] lg:h-[540px]">
+        <div className="absolute left-0 top-3 z-10 lg:top-6">{side}</div>
         {/* Indicateur de catégorie */}
-        <div className="absolute left-[-14px] top-[150px] flex flex-col gap-2.5" aria-hidden>
+        <div className="absolute left-[-14px] top-[150px] flex flex-col gap-2.5 lg:left-[-28px] lg:top-1/2" aria-hidden>
           {CATEGORIES.map((c, i) => (
             <span key={c} className={cn("w-[3px] rounded-full bg-stone-300 transition-all duration-500 ease-[var(--ease-soft)]", i === cur ? "h-[18px] bg-ink" : "h-[3px]")} />
           ))}
         </div>
-        <div ref={stage} className="pointer-events-none absolute right-[-30px] top-0 aspect-square w-[66%] max-w-[300px]" aria-hidden>
+        <div ref={stage} className="pointer-events-none absolute right-[-30px] top-0 aspect-square w-[66%] max-w-[300px] sm:max-w-[360px] lg:right-0 lg:top-1/2 lg:w-[min(52%,520px)] lg:max-w-none lg:-translate-y-1/2" aria-hidden>
           {CATEGORIES.map((c, i) => (
             <div key={c} data-plate={i} className="absolute inset-0" style={{ visibility: i === 0 ? "visible" : "hidden" }}>
               <Plate src={PRODUCT_VISUALS[c].image} className="h-full w-full" />
             </div>
           ))}
         </div>
-        <div ref={titles} className="absolute bottom-0 left-0 right-0" aria-live="polite">
+        <div ref={titles} className="absolute bottom-0 left-0 right-0 lg:bottom-auto lg:right-auto lg:top-1/2 lg:-translate-y-1/2" aria-live="polite">
           <span className="block overflow-hidden">
-            <span data-line className="block text-2xl font-light uppercase leading-tight tracking-wide text-ink">{visual.article}</span>
+            <span data-line className="block text-2xl font-light uppercase leading-tight tracking-wide text-ink lg:text-4xl xl:text-5xl">{visual.article}</span>
           </span>
           <span className="block overflow-hidden">
-            <span data-line className={cn("block font-extrabold uppercase leading-none tracking-tight text-ink", visual.plural.length > 12 ? "text-[32px]" : visual.plural.length > 9 ? "text-[36px]" : "text-[40px]")}>
+            <span data-line className={cn("block font-extrabold uppercase leading-none tracking-tight text-ink", visual.plural.length > 12 ? "text-[32px] lg:text-7xl xl:text-8xl" : visual.plural.length > 9 ? "text-[36px] lg:text-7xl xl:text-8xl" : "text-[40px] lg:text-8xl xl:text-9xl")}>
               {visual.plural}
             </span>
           </span>
         </div>
       </div>
 
+      {/* Sous le héros : contrôles à gauche, choix et envoi à droite sur ordinateur */}
+      <div className="lg:mt-4 lg:grid lg:grid-cols-2 lg:gap-x-16">
+      <div>
       {/* Quantité */}
       <div className="mt-5 flex items-center gap-3">
         <div className={cn("flex h-16 w-[72px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[14px] transition-colors duration-500", included ? "bg-chip text-chip-ink" : "bg-stone-100 text-soft")}>
@@ -390,8 +393,10 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
       </div>
       {shown.mode === "VENTE" && <p className="mt-2 text-[11px] leading-relaxed text-mute">{CASH_NOTICE}</p>}
 
+      </div>
+      <div>
       {/* Vignettes */}
-      <div className="mt-3 flex items-end gap-1">
+      <div className="mt-3 flex items-end gap-1 lg:mt-5 lg:gap-3">
         <button type="button" aria-label="Catégorie précédente" onClick={() => go((cur + 3) % 4, -1)} className="flex h-12 w-7 items-center justify-center text-ink">
           ←
         </button>
@@ -419,7 +424,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
       </div>
 
       {/* Photo et envoi */}
-      <div className="mt-8 space-y-4">
+      <div className="mt-8 space-y-4 lg:mt-6">
         {selected.length > 0 && <PhotoField value={photo} onChange={setPhoto} />}
         <p className="text-xs text-mute">
           {selected.length === 0 ? (
@@ -453,6 +458,8 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
             Annuler la modification
           </button>
         )}
+      </div>
+      </div>
       </div>
     </div>
   );

@@ -69,15 +69,15 @@ export function PlateCarousel({ slides, interval = 3200, className }: { slides: 
   const s = slides[index];
   return (
     <div className={cn("relative", className)}>
-      <div ref={titles} className="absolute left-0 top-[40%] z-10 w-[55%]" aria-live="polite">
+      <div ref={titles} className="absolute left-0 top-[40%] z-10 w-[55%] lg:top-1/2 lg:-translate-y-1/2" aria-live="polite">
         <span className="block overflow-hidden">
-          <span data-line className="block text-[26px] font-extrabold uppercase leading-none tracking-tight text-ink">{s.bold}</span>
+          <span data-line className="block text-[26px] font-extrabold uppercase leading-none tracking-tight text-ink lg:text-6xl xl:text-7xl">{s.bold}</span>
         </span>
         <span className="block overflow-hidden">
-          <span data-line className="block pt-1 text-base font-light uppercase tracking-wide text-ink">{s.light}</span>
+          <span data-line className="block pt-1 text-base font-light uppercase tracking-wide text-ink lg:pt-2 lg:text-2xl">{s.light}</span>
         </span>
       </div>
-      <div ref={stage} className="pointer-events-none absolute right-[-26px] top-0 aspect-square w-[62%] max-w-[260px]" aria-hidden>
+      <div ref={stage} className="pointer-events-none absolute right-[-26px] top-0 aspect-square w-[62%] max-w-[260px] lg:right-[-40px] lg:top-1/2 lg:w-[62%] lg:max-w-[560px] lg:-translate-y-1/2" aria-hidden>
         {slides.map((sl, i) => (
           <div key={sl.image} data-plate={i} className="absolute inset-0 drop-shadow-[0_24px_22px_rgba(60,38,15,0.22)]" style={{ visibility: i === 0 ? "visible" : "hidden" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -35,13 +35,14 @@ export function ForecastCard({ f }: { f: BakeryForecast }) {
   const reached = r.status === "cible_atteinte";
   const parts = (Object.entries(f.byCategory) as [CategoryCode, number][]).sort((a, b) => b[1] - a[1]);
   return (
-    <section aria-labelledby="prev-titre" className="rounded-2xl border border-line bg-white p-6">
+    <section aria-labelledby="prev-titre" className="rounded-2xl border border-line bg-white p-6 lg:p-10">
+      <div className="lg:columns-2 lg:gap-16 [&>*]:break-inside-avoid">
       <div className="flex flex-col items-start gap-2">
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mute first-letter:uppercase">Prévision · {dayLabel}</p>
         <Badge variant={reached ? "success" : "warning"}>{reached ? `Objectif ±${TARGET_MAE_KG.toLocaleString("fr-FR")}${NB}kg atteint` : `Objectif ±${TARGET_MAE_KG.toLocaleString("fr-FR")}${NB}kg : en progression`}</Badge>
       </div>
 
-      <h2 id="prev-titre" className="mt-3 text-[44px] font-extrabold leading-none tracking-tight text-ink">
+      <h2 id="prev-titre" className="mt-3 text-[44px] font-extrabold leading-none tracking-tight text-ink lg:text-7xl">
         {kg(r.kgRounded)}
       </h2>
       <p className="mt-1 text-sm text-soft">d’invendus attendus · fourchette probable {kg(r.lowKg!)} à {kg(r.highKg!)}</p>
@@ -56,7 +57,7 @@ export function ForecastCard({ f }: { f: BakeryForecast }) {
       </div>
 
       {/* Pourquoi */}
-      <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">Pourquoi ce chiffre</h3>
+<div>      <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">Pourquoi ce chiffre</h3>
       <ul className="mt-2 divide-y divide-line text-sm">
         {r.drivers.map((d) => (
           <li key={d.label} className="flex items-center justify-between gap-4 py-2">
@@ -67,11 +68,11 @@ export function ForecastCard({ f }: { f: BakeryForecast }) {
       </ul>
       <p className="mt-2 text-xs text-mute">
         {f.targetWeather ? `Météo prévue : ${Math.round(f.targetWeather.tempMaxC)}${NB}°C max, ${f.targetWeather.precipMm > 0 ? `pluie ${f.targetWeather.precipMm.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}${NB}mm` : "pas de pluie"}.` : "Météo indisponible : prévision fondée sur vos habitudes."}
-      </p>
+      </p></div>
 
       {/* Par catégorie */}
       {parts.length > 0 && (
-        <>
+        <div>
           <h3 className="mt-6 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute">Répartition probable</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {parts.map(([c, v]) => (
@@ -80,7 +81,7 @@ export function ForecastCard({ f }: { f: BakeryForecast }) {
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
 
       {/* Conseil */}
@@ -99,6 +100,7 @@ export function ForecastCard({ f }: { f: BakeryForecast }) {
         )}
       </div>
 
+      </div>
       <p className="mt-5 text-[11px] leading-relaxed text-mute">
         Méthode&nbsp;: {MODEL_LABELS[r.model!].toLowerCase()}, choisie parce qu’elle s’est le moins trompée sur vos derniers jours. Calculée à partir de vos propres déclarations et pesées
         {f.weatherAvailable ? ", de la météo et du calendrier" : " et du calendrier"}. Une prévision reste une aide à la décision, pas une garantie.

@@ -16,9 +16,9 @@ export default async function HistoryPage() {
     h.trend === null ? "—" : `${h.trend > 0 ? "+" : ""}${h.trend} %`;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Historique</h1>
-      <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <h1 className="text-2xl font-bold lg:col-span-2">Historique</h1>
+      <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-4">
             <p className="text-sm text-stone-700">Collecté sur 4 semaines</p>

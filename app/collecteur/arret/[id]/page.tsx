@@ -26,8 +26,8 @@ export default async function StopPage({ params }: { params: Promise<{ id: strin
   for (const d of declarations) if (d.category) estimates[d.category] = d.estimatedKg;
 
   return (
-    <div className="space-y-4">
-      <a href="/collecteur" className="text-sm font-semibold text-brand-700 underline">← Retour à la tournée</a>
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+      <a href="/collecteur" className="text-sm font-semibold text-ink underline underline-offset-4 lg:col-span-2">← Retour à la tournée</a>
       <Card>
         <CardContent className="space-y-2 pt-4">
           <div className="flex items-start justify-between gap-2">
