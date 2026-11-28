@@ -23,7 +23,17 @@ export default defineConfig({
     timezoneId: "Europe/Paris",
     trace: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Pixel 7"],
+        // Caméra simulée : le navigateur de test fournit une image synthétique sans demander à personne
+        launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+        permissions: ["camera"],
+      },
+    },
+  ],
   webServer: {
     command: `pnpm exec next start -p ${PORT}`,
     url: `http://localhost:${PORT}/connexion`,

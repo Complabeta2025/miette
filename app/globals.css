@@ -48,9 +48,13 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Les assiettes débordent volontairement du cadre : on les coupe au bord de l'écran,
+     sans jamais créer de défilement horizontal ni élargir la fenêtre sur mobile */
+  overflow-x: clip;
 }
 
 body {
+  overflow-x: clip;
   background: #ffffff;
   color: var(--color-ink);
   font-family: var(--font-sans);

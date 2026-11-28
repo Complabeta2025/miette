@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, Check, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { submit } from "@/lib/client/sync-queue";
 import { compressImage } from "@/lib/client/image";
+import { PhotoField } from "@/components/camera-capture";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
@@ -154,11 +155,7 @@ export function StopForm({ stopId, nextHref, estimates, existing }: StopFormProp
             <Label htmlFor="notes">Note (facultatif)</Label>
             <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={mode === "ABSENT" ? "Ex. : boutique fermée, rien à donner…" : ""} />
           </div>
-          <label className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border border-dashed border-stone-300 bg-white text-sm font-medium text-soft hover:text-ink focus-within:outline focus-within:outline-2 focus-within:outline-ink">
-            <Camera className="h-5 w-5" aria-hidden />
-            {photo ? `Photo : ${photo.name}` : "Ajouter une photo (facultatif)"}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-          </label>
+          <PhotoField value={photo} onChange={setPhoto} />
         </>
       )}
 

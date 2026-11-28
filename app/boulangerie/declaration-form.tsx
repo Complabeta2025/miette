@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Camera, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { submitDeclaration, type ActionResult } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
@@ -9,6 +9,7 @@ import { CATEGORIES, type CategoryCode, type UnitCode } from "@/lib/domain/types
 import { minutesUntil } from "@/lib/domain/time";
 import { PRODUCT_VISUALS } from "@/lib/products";
 import { compressImage } from "@/lib/client/image";
+import { PhotoField } from "@/components/camera-capture";
 import { centsToInput, formatEuros, lineTotalCents, parseEuros } from "@/lib/domain/pricing";
 import { cn } from "@/lib/utils";
 
@@ -417,13 +418,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
 
       {/* Photo et envoi */}
       <div className="mt-8 space-y-4">
-        {selected.length > 0 && (
-          <label className="flex cursor-pointer items-center justify-center gap-2 text-xs font-medium text-soft hover:text-ink focus-within:underline">
-            <Camera className="h-4 w-4" aria-hidden />
-            {photo ? `Photo : ${photo.name}` : "Ajouter une photo (facultatif)"}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
-          </label>
-        )}
+        {selected.length > 0 && <PhotoField value={photo} onChange={setPhoto} />}
         <p className="text-xs text-mute">
           {selected.length === 0 ? (
             "Choisissez une catégorie, ajustez la quantité, envoyez."
