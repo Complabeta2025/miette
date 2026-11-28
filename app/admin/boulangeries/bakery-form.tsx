@@ -74,11 +74,10 @@ export function BakeryForm({ values }: { values: BakeryValues }) {
         </div>
       </div>
       {geo && <p className="text-sm text-stone-700" role="status">{geo}</p>}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Heure limite de déclaration" name="declarationCutoff" defaultValue={values.declarationCutoff} type="time" required />
         <Field label="Passage à partir de" name="pickupWindowStart" defaultValue={values.pickupWindowStart} type="time" required />
         <Field label="Passage jusqu'à" name="pickupWindowEnd" defaultValue={values.pickupWindowEnd} type="time" required />
-        <Field label="Production moyenne (kg/j)" name="avgDailyProductionKg" defaultValue={values.avgDailyProductionKg} inputMode="decimal" />
       </div>
       <fieldset>
         <legend className="mb-1 text-sm font-semibold">Jours de fermeture</legend>

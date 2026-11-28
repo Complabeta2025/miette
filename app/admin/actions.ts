@@ -8,10 +8,13 @@ import { prisma } from "@/lib/db";
 import { appendAudit, audit } from "@/lib/audit";
 import { requireRole } from "@/lib/session";
 import { bakerySchema, collectorSchema, destinationSchema, formToObject, settingsSchema, userSchema } from "@/lib/validation/admin";
-import { generateRoutes, RouteLockedError } from "@/lib/services/routes";
+import { applyCorrection, DeclarationError } from "@/lib/services/declarations";
+import { cancelStop, generateRoutes, moveStop, PlanError, RouteLockedError, validateRoute } from "@/lib/services/routes";
 import type { FormResult } from "@/components/admin/action-form";
 import { CATEGORIES } from "@/lib/domain/types";
 import { dayToDate } from "@/lib/domain/time";
+import { geocode } from "@/lib/geocode";
+import { appUrl, queueEmail } from "@/lib/notifications";
 
 const fail = (message: string): FormResult => ({ ok: false, message });
 const firstIssue = (e: { issues: { message: string }[] }) => fail(e.issues[0]?.message ?? "Données invalides.");
@@ -22,6 +25,8 @@ export async function saveBakery(_p: FormResult | null, fd: FormData): Promise<F
   const admin = await requireRole("ADMIN");
   const id = String(fd.get("id") ?? "");
   const parsed = bakerySchema.safeParse(formToObject(fd, ["closedDays"]));
+  // La production moyenne n'est plus saisie dans le pilote : on conserve la valeur déjà enregistrée.
+  if (parsed.success) delete (parsed.data as Record<string, unknown>).avgDailyProductionKg;
   if (!parsed.success) return firstIssue(parsed.error);
   const b = id
     ? await prisma.bakery.update({ where: { id }, data: parsed.data })
@@ -42,21 +47,35 @@ export async function toggleBakery(_p: FormResult | null, fd: FormData): Promise
   return { ok: true, message: b.active ? "Boulangerie désactivée." : "Boulangerie réactivée." };
 }
 
-/** Géocodage via le service public Géoplateforme (IGN), sans clé ni traçage */
+/** Géocodage d'une adresse (formulaire boulangerie) */
 export async function geocodeAddress(q: string): Promise<{ lat: number; lng: number; label: string } | null> {
   await requireRole("ADMIN");
-  if (q.trim().length < 5) return null;
-  try {
-    const res = await fetch(`https://data.geopf.fr/geocodage/search?limit=1&q=${encodeURIComponent(q)}`, {
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { features?: { geometry: { coordinates: [number, number] }; properties: { label: string } }[] };
-    const f = json.features?.[0];
-    return f ? { lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], label: f.properties.label } : null;
-  } catch {
-    return null;
-  }
+  return geocode(q);
+}
+
+/** Valide une inscription en ligne : active la boulangerie et ses comptes */
+export async function approveBakery(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  const id = String(fd.get("id"));
+  const b = await prisma.bakery.findUniqueOrThrow({ where: { id }, include: { users: { select: { email: true } } } });
+  await prisma.$transaction(async (tx) => {
+    await tx.bakery.update({ where: { id }, data: { active: true, pendingApproval: false } });
+    await tx.user.updateMany({ where: { bakeryId: id }, data: { active: true } });
+    await appendAudit(tx, { actorId: admin.id, action: "INSCRIPTION_VALIDEE", entity: "Bakery", entityId: id });
+  });
+  await Promise.all(
+    b.users.map((u) =>
+      queueEmail({
+        kind: "account-activated",
+        to: u.email,
+        dedupeKey: `activated:${id}`,
+        data: { contactName: b.contactName ?? "", bakeryName: b.name, cutoff: b.declarationCutoff.replace(":", " h "), windowStart: b.pickupWindowStart.replace(":", " h "), windowEnd: b.pickupWindowEnd.replace(":", " h "), url: appUrl("/connexion") },
+      }),
+    ),
+  );
+  revalidatePath("/admin/boulangeries");
+  revalidatePath("/admin");
+  return { ok: true, message: "Inscription validée : la boulangerie et son compte sont actifs." };
 }
 
 // ---------- Destinations ----------
@@ -169,7 +188,7 @@ export async function generateRoutesAction(_p: FormResult | null, fd: FormData):
     if (r.routes.length === 0) return { ok: true, message: "Aucune déclaration à collecter pour ce jour." };
     return {
       ok: true,
-      message: `${r.routes.length} tournée(s) calculée(s) — ${r.plan.totalKg} kg estimés (distances : ${r.source === "osrm" ? "OSRM" : "vol d'oiseau × détour"}).${r.plan.overCapacity ? " ⚠ Capacité dépassée." : ""}`,
+      message: `${r.routes.length} tournée(s) calculée(s) — ${r.plan.totalKg} kg estimés (distances estimées : ${r.source === "osrm" ? "OSRM" : "vol d'oiseau × détour"}).${r.plan.needsReload ? " Charge supérieure à un chargement : retour au dépôt entre deux rotations." : ""}${r.plan.overCapacity ? " ⚠ Arrêt(s) reporté(s) faute de capacité : à traiter avant validation." : ""}`,
     };
   } catch (e) {
     if (e instanceof RouteLockedError) return fail(e.message);
@@ -190,6 +209,76 @@ export async function reassignRoute(_p: FormResult | null, fd: FormData): Promis
   await audit({ actorId: admin.id, action: "TOURNEE_REAFFECTEE", entity: "Route", entityId: id, payload: { collectorId } });
   revalidatePath("/admin/tournees");
   return { ok: true, message: "Collecteur modifié." };
+}
+
+export async function moveStopAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    await moveStop(String(fd.get("stopId")), fd.get("direction") === "up" ? "up" : "down", admin.id);
+  } catch (e) {
+    if (e instanceof PlanError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Ordre modifié : validez à nouveau le plan." };
+}
+
+export async function cancelStopAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    const stopId = String(fd.get("stopId"));
+    await cancelStop(stopId, admin.id);
+    const stop = await prisma.pickupStop.findUnique({ where: { id: stopId }, include: { bakery: true } });
+    if (stop?.bakery.email) {
+      await queueEmail({
+        kind: "route-change",
+        to: stop.bakery.email,
+        dedupeKey: `stop-cancel:${stopId}`,
+        data: { title: "Votre passage de ce soir est annulé", message: `Nous ne pourrons pas passer chez « ${stop.bakery.name} » ce soir (capacité du véhicule). Gardez vos invendus : nous vous contactons pour convenir d’une solution.`, url: appUrl("/boulangerie") },
+      });
+    }
+  } catch (e) {
+    if (e instanceof PlanError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Arrêt annulé." };
+}
+
+export async function validateRouteAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  try {
+    await validateRoute(String(fd.get("id")), admin.id);
+  } catch (e) {
+    if (e instanceof PlanError) return fail(`Plan non validable : ${e.message}`);
+    throw e;
+  }
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Plan validé." };
+}
+
+export async function applyCorrectionAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  const quantities: Partial<Record<(typeof CATEGORIES)[number], number>> = {};
+  for (const c of CATEGORIES) {
+    const v = fd.get(`qty-${c}`);
+    if (v !== null && String(v).trim() !== "") quantities[c] = Number(String(v).replace(",", "."));
+  }
+  try {
+    const issueId = String(fd.get("id"));
+    const done = await applyCorrection({ issueId, adminId: admin.id, quantities });
+    const issue = await prisma.issue.findUnique({ where: { id: issueId }, include: { bakery: true } });
+    if (issue?.bakery.email) {
+      const detail = Object.entries(done.changes).map(([c, v]) => `${c} : ${v.from} → ${v.to}`).join(" ; ") || "Aucune quantité modifiée.";
+      await queueEmail({ kind: "correction-applied", to: issue.bakery.email, dedupeKey: `correction:${issueId}`, data: { day: issue.date.toISOString().slice(0, 10), detail, url: appUrl("/boulangerie/historique") } });
+    }
+  } catch (e) {
+    if (e instanceof DeclarationError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/signalements");
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Correction appliquée : visible sur la fiche d'arrêt et dans le journal." };
 }
 
 // ---------- Affectation des destinations ----------

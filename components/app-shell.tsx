@@ -1,13 +1,12 @@
-import Link from "next/link";
 import { signOut } from "@/auth";
-import { LogOut } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { NavLinks, type NavItem } from "@/components/nav-links";
+import { cn } from "@/lib/utils";
+import { LegalFooter } from "@/components/legal/legal-footer";
 
-export interface NavItem {
-  href: string;
-  label: string;
-}
+export type { NavItem };
 
-/** En-tête commun avec navigation et déconnexion */
+/** En-tête commun : logo, contexte, navigation et déconnexion */
 export function AppShell({
   title,
   subtitle,
@@ -24,16 +23,21 @@ export function AppShell({
   plainLinks?: boolean;
   children: React.ReactNode;
 }) {
+  // Téléphone : colonne étroite ; ordinateur : toute la largeur de l'écran (avec de belles marges)
+  const width = wide ? "max-w-[1680px]" : "max-w-[1480px]";
   return (
-    <div className="min-h-dvh">
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:p-2">
+    <div className="min-h-dvh bg-white">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
         Aller au contenu
       </a>
-      <header className="sticky top-0 z-[1000] border-b border-brand-700 bg-brand-600 text-white">
-        <div className={`mx-auto flex items-center justify-between gap-2 px-4 py-2 ${wide ? "max-w-7xl" : "max-w-2xl"}`}>
-          <div className="min-w-0">
-            <p className="truncate text-lg font-extrabold leading-tight">{title}</p>
-            {subtitle && <p className="truncate text-sm text-brand-100">{subtitle}</p>}
+      <header className="sticky top-0 z-[1000] border-b border-line bg-white/90 backdrop-blur-md">
+        <div className={cn("mx-auto flex items-center justify-between gap-3 px-5 pt-5 sm:px-8 lg:px-12", width)}>
+          <div className="flex min-w-0 items-baseline gap-3">
+            <Logo />
+            <p className="hidden truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-mute sm:block">
+              {title}
+              {subtitle && <span className="font-medium normal-case tracking-normal"> · {subtitle}</span>}
+            </p>
           </div>
           <form
             action={async () => {
@@ -41,28 +45,23 @@ export function AppShell({
               await signOut({ redirectTo: "/connexion" });
             }}
           >
-            <button type="submit" className="flex h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold hover:bg-brand-700" aria-label="Se déconnecter">
-              <LogOut className="h-5 w-5" aria-hidden /> <span className="hidden sm:inline">Déconnexion</span>
+            <button type="submit" className="rounded-full px-3 py-1.5 text-sm font-medium text-soft transition-colors hover:bg-stone-100 hover:text-ink" aria-label="Se déconnecter">
+              Déconnexion
             </button>
           </form>
         </div>
-        <nav aria-label="Navigation principale" className={`mx-auto flex gap-1 overflow-x-auto px-2 pb-1 ${wide ? "max-w-7xl" : "max-w-2xl"}`}>
-          {nav.map((n) =>
-            plainLinks ? (
-              <a key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold hover:bg-brand-700">
-                {n.label}
-              </a>
-            ) : (
-              <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold hover:bg-brand-700">
-                {n.label}
-              </Link>
-            ),
-          )}
+        <p className={cn("mx-auto truncate px-5 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-mute sm:hidden", width)}>
+          {title}
+          {subtitle && <span className="font-medium normal-case tracking-normal"> · {subtitle}</span>}
+        </p>
+        <nav aria-label="Navigation principale" className={cn("mx-auto flex gap-4 overflow-x-auto px-5 pt-3 sm:gap-6 sm:px-8 lg:px-12", width)}>
+          <NavLinks items={nav} plain={plainLinks} root={nav[0]?.href ?? "/"} />
         </nav>
       </header>
-      <main id="contenu" className={`mx-auto px-4 py-4 ${wide ? "max-w-7xl" : "max-w-2xl"}`}>
+      <main id="contenu" className={cn("mx-auto px-5 py-6 sm:px-8 lg:px-12 lg:py-10", width)}>
         {children}
       </main>
+      <LegalFooter className="mt-8" />
     </div>
   );
 }

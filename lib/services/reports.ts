@@ -9,13 +9,17 @@ import { getSettings } from "./settings";
 /** Données du récapitulatif mensuel d'une boulangerie */
 export async function monthlyReport(bakeryId: string, month: string) {
   const { from, to } = monthRange(month);
-  const [bakery, settings, stops] = await Promise.all([
+  const [bakery, settings, stops, sales] = await Promise.all([
     prisma.bakery.findUniqueOrThrow({ where: { id: bakeryId } }),
     getSettings(),
     prisma.pickupStop.findMany({
       where: { bakeryId, status: { in: ["COLLECTE", "ABSENT"] }, route: { date: { gte: dayToDate(from), lte: dayToDate(to) } } },
       include: { route: { include: { collector: true } }, collections: { include: { destination: true } } },
       orderBy: { route: { date: "asc" } },
+    }),
+    prisma.pickupDeclaration.aggregate({
+      where: { bakeryId, mode: "VENTE", date: { gte: dayToDate(from), lte: dayToDate(to) } },
+      _sum: { totalPriceCents: true },
     }),
   ]);
 
@@ -59,6 +63,7 @@ export async function monthlyReport(bakeryId: string, month: string) {
     byDestination: [...byDestination.values()].map((d) => ({ ...d, kg: r1(d.kg) })).sort((a, b) => b.kg - a.kg),
     co2Kg: Math.round(co2),
     co2Factor: settings.co2PerKgFood,
+    salesCents: sales._sum.totalPriceCents ?? 0,
     passages,
   };
 }

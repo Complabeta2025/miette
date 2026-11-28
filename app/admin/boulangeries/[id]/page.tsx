@@ -4,7 +4,8 @@ import { PageTitle } from "@/components/admin/page-title";
 import { ActionForm } from "@/components/admin/action-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BakeryForm } from "../bakery-form";
-import { toggleBakery } from "../../actions";
+import { approveBakery, toggleBakery } from "../../actions";
+import { Alert } from "@/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,14 @@ export default async function EditBakery({ params }: { params: Promise<{ id: str
           <input type="hidden" name="id" value={b.id} />
         </ActionForm>
       </PageTitle>
+      {b.pendingApproval && (
+        <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
+          <span>Inscription en ligne à valider. Vérifiez l’adresse, la position (géolocalisez si besoin), l’heure limite et le créneau, enregistrez, puis validez.</span>
+          <ActionForm action={approveBakery} submitLabel="Valider l’inscription" size="sm" variant="success" className="[&>button]:mt-0">
+            <input type="hidden" name="id" value={b.id} />
+          </ActionForm>
+        </Alert>
+      )}
       <Card>
         <CardContent className="pt-4">
           <BakeryForm values={b} />

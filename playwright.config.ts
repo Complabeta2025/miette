@@ -23,12 +23,33 @@ export default defineConfig({
     timezoneId: "Europe/Paris",
     trace: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Pixel 7"] } }],
+  projects: [
+    {
+      // Téléphone (Android) : le parcours terrain
+      name: "chromium",
+      use: {
+        ...devices["Pixel 7"],
+        // Caméra simulée : le navigateur de test fournit une image synthétique sans demander à personne
+        launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+        permissions: ["camera"],
+      },
+    },
+    // iPhone (WebKit) : parcours critiques. Activé en CI (E2E_WEBKIT=1) ; WebKit n'est pas installé partout.
+    ...(process.env.E2E_WEBKIT === "1"
+      ? [
+          {
+            name: "webkit-iphone",
+            use: { ...devices["iPhone 13"] },
+            testMatch: /parcours-critiques\.spec\.ts/,
+          },
+        ]
+      : []),
+  ],
   webServer: {
     command: `pnpm exec next start -p ${PORT}`,
     url: `http://localhost:${PORT}/connexion`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { DATABASE_URL: E2E_DB, AUTH_URL: `http://localhost:${PORT}` },
+    env: { DATABASE_URL: E2E_DB, AUTH_URL: `http://localhost:${PORT}`, APP_URL: `http://localhost:${PORT}`, CRON_SECRET: "secret-cron-e2e", RESEND_API_KEY: "re_test_mock", RESEND_API_URL: "http://localhost:3199", EMAIL_FROM: "Loopain <no-reply@mail.loopain.test>", EMAIL_REPLY_TO: "contact@loopain.test", RESEND_WEBHOOK_SECRET: "whsec_" + Buffer.from("secret-de-test-webhook").toString("base64"), WEATHER_PROVIDER: "off", FORECAST_ENABLED: process.env.E2E_FORECAST === "1" ? "true" : "" },
   },
 });

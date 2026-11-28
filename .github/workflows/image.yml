@@ -1,0 +1,99 @@
+name: Image
+
+# Construit l'image de l'application, épinglée au commit : ghcr.io/<organisation>/loopain:<sha>
+# Vérifie ensuite qu'elle se télécharge (par empreinte) et qu'elle démarre réellement contre une base vierge.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "pilot/**"]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nom de l'image (minuscules obligatoires pour GHCR)
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/loopain" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construction et publication (étiquette = commit)
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          provenance: false
+          tags: ${{ steps.name.outputs.image }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.title=Loopain
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE: ${{ needs.build.outputs.image }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Téléchargement par empreinte depuis le registre (cache local vidé)
+        run: |
+          docker image rm -f "$IMAGE:${{ github.sha }}" 2>/dev/null || true
+          docker pull "$IMAGE@$DIGEST"
+          docker image inspect "$IMAGE@$DIGEST" --format 'revision={{index .Config.Labels "org.opencontainers.image.revision"}} taille={{.Size}} octets'
+      - name: Démarrage réel contre une base vierge
+        run: |
+          docker network create loopain-net
+          docker run -d --name db --network loopain-net -e POSTGRES_USER=loopain -e POSTGRES_PASSWORD=loopain -e POSTGRES_DB=loopain postgres:16
+          for i in $(seq 1 30); do docker exec db pg_isready -U loopain >/dev/null 2>&1 && break; sleep 2; done
+          docker run -d --name app --network loopain-net -p 3000:3000 \
+            -e DATABASE_URL='postgresql://loopain:loopain@db:5432/loopain?schema=public' \
+            -e AUTH_SECRET=smoke-test-secret-not-used-in-production -e AUTH_TRUST_HOST=true \
+            -e APP_URL=http://localhost:3000 -e APP_ENV=preproduction -e CRON_SECRET=smoke \
+            "$IMAGE@$DIGEST"
+          for i in $(seq 1 45); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          echo "santé : $code"
+          [ "$code" = "200" ] || { docker logs app | tail -40; exit 1; }
+          curl -fsS http://localhost:3000/api/health; echo
+          curl -fsS -o /dev/null -w 'connexion : %{http_code}\n' http://localhost:3000/connexion
+          curl -fsSI http://localhost:3000/connexion | grep -iE 'x-frame-options|x-content-type-options|permissions-policy|x-robots-tag'
+          docker exec db psql -U loopain -d loopain -Atc 'select count(*) from "_prisma_migrations" where finished_at is not null' | sed 's/^/migrations appliquées : /'
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "### Image Loopain"
+            echo ""
+            echo "- Image : \`$IMAGE:${{ github.sha }}\`"
+            echo "- Empreinte : \`$DIGEST\`"
+            echo "- Commit : \`${{ github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,89 @@
+# Production / préproduction sur une instance unique (Scaleway BASIC2-A2C-4G, Paris, Ubuntu LTS).
+# Une préproduction se déploie avec un AUTRE fichier .env, une autre base et un autre bucket (voir HOSTING.md).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      APP_ALIAS_DOMAIN: ${APP_ALIAS_DOMAIN:-alias.invalid}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+  app:
+    # Image construite par la CI et épinglée au commit : APP_IMAGE=ghcr.io/<org>/loopain:<sha>
+    image: ${APP_IMAGE:?APP_IMAGE doit être défini (ex. ghcr.io/org/loopain:abc1234)}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      UPLOAD_DIR: /data/uploads
+      AUTH_TRUST_HOST: "true"
+      APP_VERSION: ${APP_VERSION:-unknown}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    # Jamais exposé sur Internet : accessible uniquement depuis le réseau Docker interne
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # Tâches planifiées : rappels, reprise des e-mails, sauvegarde chiffrée quotidienne
+  scheduler:
+    image: ${APP_IMAGE}
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: ["sh", "/deploy/scheduler.sh"]
+    environment:
+      APP_INTERNAL_URL: http://app:3000
+    volumes:
+      - ./scripts:/deploy:ro
+    depends_on: [app]
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    env_file: .env
+    entrypoint: ["bash", "/deploy/backup-loop.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - ./scripts:/deploy:ro
+      - uploads:/data/uploads:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:

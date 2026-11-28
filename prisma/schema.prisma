@@ -48,14 +48,25 @@ enum RouteStatus {
 enum StopStatus {
   A_FAIRE
   COLLECTE
+  PARTIEL
+  REFUSE
   ABSENT
   ANNULE
+  /// Arrêt non servi faute de capacité du véhicule : à traiter par l'admin
+  REPORTE
 }
 
 enum IssueType {
   COLLECTEUR_ABSENT
   QUANTITE_ERRONEE
+  CORRECTION_DECLARATION
   AUTRE
+}
+
+/// Les invendus sont donnés gratuitement ou vendus à prix réduit
+enum SaleMode {
+  DON
+  VENTE
 }
 
 enum IssueStatus {
@@ -73,10 +84,27 @@ model User {
   bakery       Bakery?    @relation(fields: [bakeryId], references: [id])
   collector    Collector?
   active       Boolean    @default(true)
+  /// Version des CGU acceptée et date d'acceptation (distinct des choix de cookies)
+  termsVersion    String?
+  termsAcceptedAt DateTime?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  resetTokens  PasswordResetToken[]
 
   @@index([bakeryId])
+}
+
+/// Jeton de réinitialisation du mot de passe (seule l'empreinte SHA-256 est stockée)
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model Bakery {
@@ -95,6 +123,8 @@ model Bakery {
   declarationCutoff String              @default("17:00")
   /// Jours de fermeture : 0 = dimanche … 6 = samedi
   closedDays        Int[]               @default([])
+  /// Inscription en ligne en attente de validation par l'admin
+  pendingApproval   Boolean             @default(false)
   /// Production quotidienne moyenne estimée (kg), optionnelle : sert au calcul du taux d'invendus
   avgDailyProductionKg Float?
   active            Boolean             @default(true)
@@ -104,6 +134,8 @@ model Bakery {
   declarations      PickupDeclaration[]
   stops             PickupStop[]
   issues            Issue[]
+  forecasts         Forecast[]
+  closures          BakeryClosure[]
 }
 
 model Collector {
@@ -162,6 +194,12 @@ model PickupDeclaration {
   estimatedKg      Float     @default(0)
   photoUrl         String?
   nothingToDeclare Boolean   @default(false)
+  /// Don gratuit ou vente
+  mode             SaleMode  @default(DON)
+  /// Prix unitaire en centimes (par kg ou par pièce selon `unit`), si vente
+  unitPriceCents   Int?
+  /// Montant total en centimes (quantité × prix unitaire), si vente
+  totalPriceCents  Int?
   createdById      String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
@@ -178,6 +216,8 @@ model Route {
   status      RouteStatus  @default(PLANIFIEE)
   estimatedKg Float        @default(0)
   distanceKm  Float        @default(0)
+  /// Plan relu et validé par l'admin (remis à zéro si la tournée est recalculée)
+  validatedAt DateTime?
   startedAt   DateTime?
   endedAt     DateTime?
   createdAt   DateTime     @default(now())
@@ -194,6 +234,8 @@ model PickupStop {
   bakeryId      String
   bakery        Bakery       @relation(fields: [bakeryId], references: [id])
   order         Int
+  /// Numéro de rotation du véhicule (retour au dépôt entre deux rotations)
+  trip          Int          @default(1)
   status        StopStatus   @default(A_FAIRE)
   estimatedKg   Float        @default(0)
   collectedAt   DateTime?
@@ -201,6 +243,12 @@ model PickupStop {
   visualCheckOk Boolean?
   notes         String?
   photoUrl      String?
+  /// Motif d'un statut partiel, refusé, absent ou annulé
+  reason        String?
+  /// Espèces dues (centimes) sur les quantités acceptées, calculées côté serveur
+  cashDueCents      Int?
+  /// Espèces effectivement remises (centimes), saisies par le collecteur
+  cashReceivedCents Int?
   /// Identifiant généré côté client pour rendre la synchro hors ligne idempotente
   clientId      String?      @unique
   updatedAt     DateTime     @updatedAt
@@ -216,6 +264,8 @@ model Collection {
   stop           PickupStop   @relation(fields: [stopId], references: [id], onDelete: Cascade)
   category       Category
   actualWeightKg Float
+  /// Nombre de pièces effectivement prises (lignes vendues à la pièce)
+  piecesTaken    Int?
   destinationId  String?
   destination    Destination? @relation(fields: [destinationId], references: [id])
   createdAt      DateTime     @default(now())
@@ -248,4 +298,93 @@ model AuditLog {
   hash     String   @unique
 
   @@index([entity, entityId])
+}
+
+/// Météo quotidienne d'un lieu (arrondi à ~1 km : aucune donnée sur la boulangerie n'est envoyée au service météo)
+model WeatherDay {
+  id        String   @id @default(cuid())
+  placeKey  String
+  date      DateTime @db.Date
+  tempMaxC  Float
+  tempMinC  Float
+  precipMm  Float
+  /// "open-meteo" ou "demo"
+  source    String
+  fetchedAt DateTime @default(now())
+
+  @@unique([placeKey, date])
+}
+
+/// Prévision d'invendus conservée pour mesurer, jour après jour, sa vraie précision
+model Forecast {
+  id          String   @id @default(cuid())
+  bakeryId    String
+  bakery      Bakery   @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  predictedKg Float
+  /// Erreur moyenne constatée au moment de la prévision (rétro-test)
+  maeKg       Float?
+  model       String
+  createdAt   DateTime @default(now())
+
+  @@unique([bakeryId, date])
+}
+
+/// Fermeture exceptionnelle d'une boutique (en plus des jours de fermeture hebdomadaires)
+model BakeryClosure {
+  id          String   @id @default(cuid())
+  bakeryId    String
+  bakery      Bakery   @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  reason      String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@unique([bakeryId, date])
+}
+
+/// Compteurs de limitation des tentatives (connexion, inscription, réinitialisation), par fenêtre
+model RateLimitHit {
+  key         String
+  windowStart DateTime
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+}
+
+enum EmailStatus {
+  PENDING
+  SENT
+  FAILED
+  BOUNCED
+  SUPPRESSED
+}
+
+/// File d'envoi des e-mails transactionnels : une ligne par événement et destinataire (dédupliquée)
+model EmailOutbox {
+  id            String      @id @default(cuid())
+  dedupeKey     String      @unique
+  kind          String
+  to            String
+  subject       String
+  text          String
+  html          String
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  lastError     String?
+  nextAttemptAt DateTime    @default(now())
+  providerId    String?
+  sentAt        DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([status, nextAttemptAt])
+  @@index([providerId])
+}
+
+/// Adresses à ne plus contacter (rebond définitif ou plainte)
+model EmailSuppression {
+  email     String   @id
+  reason    String
+  createdAt DateTime @default(now())
 }

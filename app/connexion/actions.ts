@@ -12,7 +12,10 @@ export async function loginAction(_prev: string | null, formData: FormData): Pro
     });
     return null;
   } catch (e) {
-    if (e instanceof AuthError) return "Email ou mot de passe incorrect.";
+    if (e instanceof AuthError) {
+      if ((e as { code?: string }).code === "trop_de_tentatives") return "Trop de tentatives. Patientez quelques minutes avant de réessayer, ou utilisez « Mot de passe oublié ».";
+      return "Email ou mot de passe incorrect.";
+    }
     throw e; // redirection Next.js
   }
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { forecastEnabled } from "@/lib/features";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { appendAudit } from "@/lib/audit";
@@ -9,7 +10,9 @@ import { DeclarationError, saveDeclaration } from "@/lib/services/declarations";
 import { savePhoto, UploadError } from "@/lib/storage";
 import { dayToDate, parisDay } from "@/lib/domain/time";
 import { ISSUE_TYPE_LABELS } from "@/lib/domain/types";
-import { appUrl, sendEmail } from "@/lib/notifications";
+import { appUrl, queueEmail } from "@/lib/notifications";
+import { addClosure, ClosureError, removeClosure } from "@/lib/services/closures";
+import { z } from "zod";
 
 export interface ActionResult {
   ok: boolean;
@@ -56,10 +59,11 @@ export async function reportIssue(_prev: ActionResult | null, fd: FormData): Pro
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", active: true }, select: { email: true } });
   await Promise.all(
     admins.map((a) =>
-      sendEmail({
+      queueEmail({
+        kind: "issue-admin",
         to: a.email,
-        subject: `[Miette] Signalement — ${bakery.name} : ${ISSUE_TYPE_LABELS[issue.type]}`,
-        text: `${bakery.name} signale : ${ISSUE_TYPE_LABELS[issue.type]}\n\n${issue.message}\n\n${appUrl("/admin/signalements")}`,
+        dedupeKey: `issue:${issue.id}`,
+        data: { bakeryName: bakery.name, type: ISSUE_TYPE_LABELS[issue.type], message: issue.message, url: appUrl("/admin/signalements") },
       }),
     ),
   );
@@ -69,10 +73,43 @@ export async function reportIssue(_prev: ActionResult | null, fd: FormData): Pro
 
 export async function setProduction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
   const user = await requireBakery();
+  if (!forecastEnabled()) return { ok: false, message: "Fonction indisponible pour le pilote." };
   const raw = String(fd.get("avgDailyProductionKg") ?? "").replace(",", ".").trim();
   const parsed = productionSchema.safeParse({ avgDailyProductionKg: raw === "" ? null : Number(raw) });
   if (!parsed.success) return { ok: false, message: "Valeur invalide." };
   await prisma.bakery.update({ where: { id: user.bakeryId }, data: parsed.data });
   revalidatePath("/boulangerie/historique");
   return { ok: true, message: "Production moyenne enregistrée." };
+}
+
+const closureSchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date invalide."),
+  reason: z.string().trim().max(200).transform((v) => v || null),
+});
+
+export async function addClosureAction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await requireBakery();
+  const parsed = closureSchema.safeParse({ day: fd.get("day"), reason: String(fd.get("reason") ?? "") });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Données invalides." };
+  try {
+    await addClosure({ bakeryId: user.bakeryId, day: parsed.data.day, reason: parsed.data.reason, userId: user.id });
+  } catch (e) {
+    if (e instanceof ClosureError) return { ok: false, message: e.message };
+    throw e;
+  }
+  revalidatePath("/boulangerie/fermetures");
+  revalidatePath("/boulangerie");
+  return { ok: true, message: "Fermeture enregistrée : pas de rappel ni de passage ce jour-là." };
+}
+
+export async function removeClosureAction(_prev: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  const user = await requireBakery();
+  try {
+    await removeClosure({ bakeryId: user.bakeryId, closureId: String(fd.get("id") ?? ""), userId: user.id });
+  } catch (e) {
+    if (e instanceof ClosureError) return { ok: false, message: e.message };
+    throw e;
+  }
+  revalidatePath("/boulangerie/fermetures");
+  return { ok: true, message: "Fermeture annulée." };
 }

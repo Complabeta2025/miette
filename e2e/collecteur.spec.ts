@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { fillCashIfSale, login } from "./helpers";
 
 test("parcours collecteur : tournée, carte, enlèvement avec pesée et HACCP", async ({ page }) => {
   await login(page, "collecteur@miette.test");
@@ -19,6 +19,7 @@ test("parcours collecteur : tournée, carte, enlèvement avec pesée et HACCP", 
   await page.getByLabel(/^Pain/).fill("6,4");
   await page.getByLabel("Température de transport (°C)").fill("14");
   await page.getByRole("radio", { name: "Conforme", exact: true }).click();
+  await fillCashIfSale(page);
   await page.getByRole("button", { name: "Valider l'arrêt" }).click();
   await expect(page.getByText("Enlèvement enregistré.")).toBeVisible();
   await expect(page).toHaveURL(/\/collecteur(\/arret\/.+)?$/);

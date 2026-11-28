@@ -10,12 +10,21 @@ import bcrypt from "bcryptjs";
 import { addDays, dayToDate, parisDay, weekdayOfDay } from "../lib/domain/time";
 import { DEFAULT_PIECE_TO_KG, type CategoryCode } from "../lib/domain/types";
 import { toKg } from "../lib/domain/conversion";
+import { lineTotalCents } from "../lib/domain/pricing";
+import { placeKey } from "../lib/domain/weather";
 import { planRoutes } from "../lib/domain/routing";
 import { computeAuditHash, GENESIS_HASH } from "../lib/domain/audit-hash";
 
 const prisma = new PrismaClient();
 export const DEMO_PASSWORD = "miette2026";
 const HISTORY_DAYS = 30;
+/** Boulangeries de démo qui vendent (à prix réduit) au lieu de donner */
+import { LEGAL_VERSION } from "../lib/legal";
+
+/** Comptes de démonstration : CGU courantes déjà acceptées (les vrais comptes les acceptent à la première connexion) */
+const TERMS = { termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date() };
+
+const SELLERS = ["petrin@miette.test", "oberkampf@miette.test"];
 
 // Générateur pseudo-aléatoire déterministe (données reproductibles)
 function mulberry32(seed: number) {
@@ -31,7 +40,7 @@ const rand = mulberry32(20261127);
 const between = (a: number, b: number) => a + rand() * (b - a);
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-const DEPOT = { name: "Local Miette", address: "Rue Saint-Maur, 75011 Paris", lat: 48.8612, lng: 2.3797 };
+const DEPOT = { name: "Local Loopain", address: "Rue Saint-Maur, 75011 Paris", lat: 48.8612, lng: 2.3797 };
 
 const BAKERIES = [
   { key: "roquette", name: "Au Fournil de la Roquette", address: "52 rue de la Roquette", postalCode: "75011", lat: 48.8556, lng: 2.3741, contactName: "Claire M.", base: 12, closedDays: [3] },
@@ -93,7 +102,7 @@ async function main() {
   console.log("Nettoyage…");
   // TRUNCATE contourne le trigger ligne par ligne de l'AuditLog (réservé au seed / à l'admin BDD)
   await prisma.$executeRawUnsafe(
-    `TRUNCATE "AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings" RESTART IDENTITY CASCADE`,
+    `TRUNCATE "Forecast","WeatherDay","PasswordResetToken","AuditLog","Collection","PickupStop","Route","PickupDeclaration","Issue","Collector","User","Bakery","Destination","Settings","BakeryClosure","RateLimitHit","EmailOutbox","EmailSuppression" RESTART IDENTITY CASCADE`,
   );
 
   await prisma.settings.create({
@@ -110,10 +119,10 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
   const admin = await prisma.user.create({
-    data: { email: "admin@miette.test", name: "Admin Miette", role: "ADMIN", passwordHash },
+    data: { email: "admin@miette.test", name: "Admin Loopain", role: "ADMIN", passwordHash, ...TERMS },
   });
   const collectorUser = await prisma.user.create({
-    data: { email: "collecteur@miette.test", name: "Léo (collecteur)", role: "COLLECTOR", passwordHash },
+    data: { email: "collecteur@miette.test", name: "Léo (collecteur)", role: "COLLECTOR", passwordHash, ...TERMS },
   });
   const collector = await prisma.collector.create({
     data: { userId: collectorUser.id, transportMode: "VELO_CARGO", capacityKg: 80 },
@@ -125,7 +134,7 @@ async function main() {
     destIds[key] = (await prisma.destination.create({ data })).id;
   }
 
-  const bakeries: { id: string; userId: string; base: number; closedDays: readonly number[]; lat: number; lng: number; name: string }[] = [];
+  const bakeries: { id: string; userId: string; email: string; base: number; closedDays: readonly number[]; lat: number; lng: number; name: string }[] = [];
   for (const b of BAKERIES) {
     const { key, base, closedDays, ...data } = b;
     const bakery = await prisma.bakery.create({
@@ -140,13 +149,28 @@ async function main() {
       },
     });
     const u = await prisma.user.create({
-      data: { email: `${key}@miette.test`, name: b.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash },
+      data: { email: `${key}@miette.test`, name: b.contactName, role: "BAKERY", bakeryId: bakery.id, passwordHash, ...TERMS },
     });
-    bakeries.push({ id: bakery.id, userId: u.id, base, closedDays, lat: b.lat, lng: b.lng, name: b.name });
+    bakeries.push({ id: bakery.id, userId: u.id, email: u.email, base, closedDays, lat: b.lat, lng: b.lng, name: b.name });
   }
 
   const today = parisDay();
   const overloadDay = addDays(today, -9); // journée chargée pour illustrer l'alerte de capacité
+
+  // Météo de démonstration : synthétique (source « demo »), remplacée par la vraie météo dès qu'elle est disponible
+  const wxByDay = new Map<string, { tempMaxC: number; precipMm: number }>();
+  for (let i = HISTORY_DAYS + 2, k = 0; i >= -2; i--, k++) {
+    const day = addDays(today, -i);
+    const precipMm = rand() < 0.4 ? r1(between(0.5, 12)) : 0;
+    const tempMaxC = r1(9 + 4 * Math.sin(k / 6) + between(-2, 2));
+    wxByDay.set(day, { tempMaxC, precipMm });
+  }
+  const keys = [...new Set(bakeries.map((b) => placeKey(b.lat, b.lng)))];
+  await prisma.weatherDay.createMany({
+    data: keys.flatMap((key) =>
+      [...wxByDay.entries()].map(([day, w]) => ({ placeKey: key, date: dayToDate(day), tempMaxC: w.tempMaxC, tempMinC: r1(w.tempMaxC - 5), precipMm: w.precipMm, source: "demo" })),
+    ),
+  });
 
   console.log(`Historique de ${HISTORY_DAYS} jours…`);
   for (let i = HISTORY_DAYS; i >= 0; i--) {
@@ -171,7 +195,10 @@ async function main() {
         continue;
       }
 
-      let total = b.base * WEEKDAY_FACTOR[wd] * between(0.75, 1.25);
+      // Données fictives : un peu moins d'invendus quand il pleut ou fait froid (effet léger, bruité)
+      const wx = wxByDay.get(day)!;
+      const wxFactor = 1 - 0.012 * Math.min(wx.precipMm, 12) + 0.008 * (wx.tempMaxC - 10);
+      let total = b.base * WEEKDAY_FACTOR[wd] * wxFactor * between(0.75, 1.25);
       if (day === overloadDay) total *= 1.9;
       const cats = splitCategories(total);
       const declared: { category: CategoryCode; kg: number }[] = [];
@@ -181,10 +208,18 @@ async function main() {
         const qty = inPieces ? Math.max(1, Math.round(c.kg / DEFAULT_PIECE_TO_KG[c.category])) : c.kg;
         const unit = inPieces ? "PIECES" : "KG";
         const estimatedKg = toKg(qty, unit, c.category);
+        // Deux boulangeries vendent leurs viennoiseries et pâtisseries à prix réduit, les autres donnent
+        const sells = SELLERS.includes(b.email) && c.category !== "PAIN" && c.category !== "AUTRE";
+        const unitPriceCents = sells ? (unit === "PIECES" ? (c.category === "VIENNOISERIE" ? 50 : 120) : 400) : null;
+        const totalPriceCents = unitPriceCents ? lineTotalCents(qty, unitPriceCents) : null;
         const decl = await prisma.pickupDeclaration.create({
-          data: { bakeryId: b.id, date, category: c.category, estimatedQty: qty, unit, estimatedKg, createdById: b.userId, createdAt: declaredAt },
+          data: {
+            bakeryId: b.id, date, category: c.category, estimatedQty: qty, unit, estimatedKg,
+            mode: sells ? "VENTE" : "DON", unitPriceCents, totalPriceCents,
+            createdById: b.userId, createdAt: declaredAt,
+          },
         });
-        pushAudit(declaredAt, b.userId, "DECLARATION", "PickupDeclaration", decl.id, { day, category: c.category, qty, unit });
+        pushAudit(declaredAt, b.userId, "DECLARATION", "PickupDeclaration", decl.id, { day, category: c.category, qty, unit, mode: sells ? "VENTE" : "DON", unitPriceCents });
         declared.push({ category: c.category, kg: estimatedKg });
       }
       stopsInput.push({ id: b.id, lat: b.lat, lng: b.lng, kg: r1(declared.reduce((s, x) => s + x.kg, 0)), cats: declared });

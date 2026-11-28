@@ -12,6 +12,8 @@ export interface QueuedAction {
   lastError?: string;
   /** Refus définitif du serveur : n'est plus renvoyé automatiquement */
   rejected?: boolean;
+  /** Compte propriétaire de l'action : une action n'est jamais envoyée ni affichée pour un autre compte */
+  ownerId?: string;
 }
 
 export interface QueueStore {
@@ -23,8 +25,9 @@ export interface QueueStore {
 export type Sender = (a: QueuedAction) => Promise<{ ok: boolean; retry: boolean; error?: string }>;
 
 /** Envoie les actions en attente dans l'ordre ; s'arrête à la première erreur réseau */
-export async function flushQueue(store: QueueStore, send: Sender): Promise<{ sent: number; failed: number; remaining: number }> {
-  const items = (await store.all()).filter((a) => !a.rejected).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+export async function flushQueue(store: QueueStore, send: Sender, ownerId?: string): Promise<{ sent: number; failed: number; remaining: number }> {
+  const mine = (a: QueuedAction) => ownerId === undefined || a.ownerId === ownerId;
+  const items = (await store.all()).filter((a) => !a.rejected && mine(a)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   let sent = 0;
   let failed = 0;
   for (const item of items) {
@@ -48,7 +51,7 @@ export async function flushQueue(store: QueueStore, send: Sender): Promise<{ sen
     await store.put({ ...item, attempts: item.attempts + 1, lastError: r.error });
     break; // réseau indisponible : on réessaiera plus tard
   }
-  return { sent, failed, remaining: (await store.all()).length };
+  return { sent, failed, remaining: (await store.all()).filter(mine).length };
 }
 
 /** Le serveur renvoie 4xx pour une erreur définitive (sauf 401/408/429), 5xx pour réessayer */

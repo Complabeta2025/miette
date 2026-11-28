@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { collectionRows } from "@/lib/services/exports";
 import { addDays, formatDateTime, formatDayShort, parisDay } from "@/lib/domain/time";
 import { formatKg } from "@/lib/domain/conversion";
+import { formatEuros } from "@/lib/domain/pricing";
 import { PageTitle } from "@/components/admin/page-title";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
     prisma.bakery.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
   const total = rows.reduce((s, r) => s + r.actualKg, 0);
+  const sales = rows.reduce((s, r) => s + (r.totalPriceCents ?? 0), 0);
   const qs = new URLSearchParams({ du: from, au: to, ...(bakeryId ? { boulangerie: bakeryId } : {}) });
 
   return (
@@ -42,13 +44,13 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
           Exporter en CSV
         </a>
       </form>
-      <p className="text-sm text-stone-700">{rows.length} ligne(s) · {formatKg(Math.round(total * 10) / 10)}</p>
+      <p className="text-sm text-stone-700">{rows.length} ligne(s) · {formatKg(Math.round(total * 10) / 10)} · ventes {formatEuros(sales)}</p>
       <Card>
         <CardContent className="overflow-x-auto pt-4">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead>
               <tr className="border-b border-stone-300">
-                <th className="py-2">Date</th><th>Boulangerie</th><th>Collecteur</th><th>Statut</th><th>Catégorie</th><th className="text-right">Estimé</th><th className="text-right">Réel</th><th>Destination</th><th>Heure</th><th>Temp.</th><th>Contrôle</th>
+                <th className="py-2">Date</th><th>Boulangerie</th><th>Collecteur</th><th>Statut</th><th>Catégorie</th><th className="text-right">Estimé</th><th className="text-right">Réel</th><th>Don / vente</th><th>Destination</th><th>Heure</th><th>Temp.</th><th>Contrôle</th>
               </tr>
             </thead>
             <tbody>
@@ -61,6 +63,7 @@ export default async function CollectionsPage({ searchParams }: { searchParams: 
                   <td>{r.category ?? "—"}</td>
                   <td className="text-right">{r.estimatedKg !== null ? formatKg(r.estimatedKg) : "—"}</td>
                   <td className="text-right font-semibold">{formatKg(r.actualKg)}</td>
+                  <td>{r.mode === "Vente" ? `Vente ${r.totalPriceCents !== null ? formatEuros(r.totalPriceCents) : ""}` : r.mode ?? "—"}</td>
                   <td>{r.destination ?? <span className="text-amber-800">à affecter</span>}</td>
                   <td>{r.collectedAt ? formatDateTime(r.collectedAt).split(" ").at(-1) : "—"}</td>
                   <td>{r.temperatureC !== null ? `${r.temperatureC} °C` : "—"}</td>

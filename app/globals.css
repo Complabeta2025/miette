@@ -1,35 +1,107 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #fdf7ee;
-  --color-brand-100: #f8ead3;
-  --color-brand-200: #efd0a3;
-  --color-brand-500: #b86b1c;
-  --color-brand-600: #9a5512;
-  --color-brand-700: #7a420f;
-  --color-brand-900: #3d220b;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Palette légère : blanc, encre, une touche croûte, un jaune beurre */
+  --color-ink: #1e1a16;
+  --color-soft: #6f675e;
+  --color-mute: #a39c93;
+  --color-line: #eeeae4;
+  --color-accent: #c8662e;
+  --color-chip: #fbeab5;
+  --color-chip-ink: #8a5a12;
+  --color-ok: #5c8f55;
+  --color-paper: #faf8f5;
+
+  /* Échelle « brand » utilisée par les composants existants */
+  --color-brand-50: #fbf6ee;
+  --color-brand-100: #fbeab5;
+  --color-brand-200: #f3dca0;
+  --color-brand-500: #c8662e;
+  --color-brand-600: #1e1a16;
+  --color-brand-700: #000000;
+  --color-brand-900: #1e1a16;
+
+  /* Gris chauds */
+  --color-stone-50: #faf8f5;
+  --color-stone-100: #f4f1ec;
+  --color-stone-200: #eeeae4;
+  --color-stone-300: #e2dcd3;
+  --color-stone-400: #c5bdb2;
+  --color-stone-500: #a39c93;
+  --color-stone-600: #6f675e;
+  --color-stone-700: #514a42;
+  --color-stone-800: #2f2a25;
+  --color-stone-900: #1e1a16;
+
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: light;
 }
 
+@layer base {
+  /* Dans la couche « base » : les classes utilitaires (ex. focus-visible:outline-none) peuvent la surcharger */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
 html {
   -webkit-text-size-adjust: 100%;
+  /* Les assiettes débordent volontairement du cadre : on les coupe au bord de l'écran,
+     sans jamais créer de défilement horizontal ni élargir la fenêtre sur mobile */
+  overflow-x: clip;
 }
 
 body {
-  background: #faf8f5;
-  color: #1c1917;
+  overflow-x: clip;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Focus visible très net pour la navigation clavier */
-:focus-visible {
-  outline: 3px solid #1d4ed8;
-  outline-offset: 2px;
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
 }
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+
 
 .leaflet-container {
   font: inherit;
+}
+
+/* Rotation lente des assiettes */
+@keyframes plate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.plate-spin {
+  animation: plate-spin 80s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate-spin {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

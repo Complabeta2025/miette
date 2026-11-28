@@ -6,16 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Label, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 
-export function IssueForm() {
+export function IssueForm({ defaultType = "COLLECTEUR_ABSENT" }: { defaultType?: string }) {
   const [state, action, pending] = useActionState<ActionResult | null, FormData>(reportIssue, null);
   if (state?.ok) return <Alert variant="success">{state.message}</Alert>;
   return (
     <form action={action} className="space-y-4">
       <div>
         <Label htmlFor="type">Type de problème</Label>
-        <Select id="type" name="type" defaultValue="COLLECTEUR_ABSENT">
+        <Select id="type" name="type" defaultValue={defaultType}>
           <option value="COLLECTEUR_ABSENT">Le collecteur n&apos;est pas passé</option>
           <option value="QUANTITE_ERRONEE">Erreur dans la quantité déclarée</option>
+          <option value="CORRECTION_DECLARATION">Corriger ma déclaration après l&apos;heure limite</option>
           <option value="AUTRE">Autre problème</option>
         </Select>
       </div>

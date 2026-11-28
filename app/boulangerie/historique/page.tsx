@@ -1,3 +1,6 @@
+import { CATEGORY_LABELS, STOP_REASONS, STOP_STATUS_LABELS } from "@/lib/domain/types";
+import { formatEuros } from "@/lib/domain/pricing";
+import { forecastEnabled } from "@/lib/features";
 import { requireBakery } from "@/lib/session";
 import { bakeryHistory } from "@/lib/services/bakery-stats";
 import { formatDayLong, formatDayShort } from "@/lib/domain/time";
@@ -16,9 +19,9 @@ export default async function HistoryPage() {
     h.trend === null ? "—" : `${h.trend > 0 ? "+" : ""}${h.trend} %`;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Historique</h1>
-      <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <h1 className="text-2xl font-bold lg:col-span-2">Historique</h1>
+      <div className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4">
         <Card>
           <CardContent className="pt-4">
             <p className="text-sm text-stone-700">Collecté sur 4 semaines</p>
@@ -44,14 +47,15 @@ export default async function HistoryPage() {
             data={h.weekly.map((w) => ({ semaine: formatDayShort(w.week), declared: w.declared, collected: w.collected }))}
             xKey="semaine"
             series={[
-              { key: "declared", label: "Déclaré (estimé)", color: "#d6a76a" },
-              { key: "collected", label: "Collecté (pesé)", color: "#7a420f" },
+              { key: "declared", label: "Déclaré (estimé)", color: "#E9B26B" },
+              { key: "collected", label: "Collecté (pesé)", color: "#1E1A16" },
             ]}
           />
           <p className="mt-1 text-xs text-stone-600">Semaines commençant le lundi indiqué.</p>
         </CardContent>
       </Card>
 
+      {forecastEnabled() && (
       <Card>
         <CardHeader>
           <CardTitle>Taux d&apos;invendus</CardTitle>
@@ -79,18 +83,33 @@ export default async function HistoryPage() {
           <ProductionForm value={h.bakery.avgDailyProductionKg} />
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader>
-          <CardTitle>14 derniers jours</CardTitle>
+          <CardTitle>14 derniers jours (volumes déclarés et pesés)</CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="divide-y divide-stone-100">
             {h.recent.map((r) => (
-              <li key={r.day} className="flex justify-between py-2 text-sm">
+              <li key={r.day} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
                 <span className="inline-block first-letter:uppercase">{formatDayLong(r.day)}</span>
-                <span className="font-semibold">
-                  {r.nothing ? "Rien à déclarer" : `${formatKg(r.declared)} déclarés · ${formatKg(r.collected)} collectés`}
+                <span className="text-right">
+                  <span className="font-semibold">
+                    {r.closed
+                      ? "Fermeture exceptionnelle"
+                      : r.nothing
+                        ? "Rien à remettre"
+                        : `${formatKg(Math.round(r.declared * 10) / 10)} déclarés · ${formatKg(Math.round(r.collected * 10) / 10)} pesés`}
+                  </span>
+                  {r.stopStatus && r.stopStatus !== "A_FAIRE" && (
+                    <span className="block text-xs text-soft">
+                      {STOP_STATUS_LABELS[r.stopStatus]}
+                      {r.categories.length > 0 && ` · ${r.categories.map((c) => CATEGORY_LABELS[c]).join(", ")}`}
+                      {r.reason && ` · ${STOP_REASONS[r.reason] ?? r.reason}`}
+                      {r.cashReceivedCents !== null && ` · espèces reçues ${formatEuros(r.cashReceivedCents)}`}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { sendDueReminders } from "@/lib/services/reminders";
 import { ensureTodayRoutes } from "@/lib/services/routes";
+import { flushOutbox } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +23,6 @@ export async function GET(req: Request) {
   if (!authorized(req)) return Response.json({ error: "Non autorisé" }, { status: 401 });
   const reminders = await sendDueReminders();
   await ensureTodayRoutes();
-  return Response.json({ ok: true, ...reminders });
+  const emails = await flushOutbox();
+  return Response.json({ ok: true, ...reminders, emailsRetried: emails.retried });
 }

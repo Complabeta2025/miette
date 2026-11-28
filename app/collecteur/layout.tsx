@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/app-shell";
 import { requireCollector } from "@/lib/session";
 import { SyncStatus } from "@/components/collector/sync-status";
+import { SyncOwner } from "@/components/collector/sync-owner";
 
 export default async function CollectorLayout({ children }: { children: React.ReactNode }) {
   const user = await requireCollector();
@@ -14,6 +15,7 @@ export default async function CollectorLayout({ children }: { children: React.Re
         { href: "/collecteur/carte", label: "Carte" },
       ]}
     >
+      <SyncOwner userId={user.id} />
       <SyncStatus />
       {children}
     </AppShell>
