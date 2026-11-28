@@ -97,3 +97,12 @@ describe("règlement en espèces (centimes)", () => {
     expect(cashDueCents([{ mode: "VENTE", unit: "KG", unitPriceCents: 250, actualKg: 0, piecesTaken: null }])).toBe(0);
   });
 });
+
+describe("déclaration en pièces", () => {
+  const item = (qty: number, unit: "KG" | "PIECES") => ({ nothing: false, items: [{ category: "VIENNOISERIE", qty, unit, mode: "DON" }] });
+  it("refuse des pièces fractionnaires, accepte des kilos décimaux", () => {
+    expect(declarationSchema.safeParse(item(2.5, "PIECES")).success).toBe(false);
+    expect(declarationSchema.safeParse(item(12, "PIECES")).success).toBe(true);
+    expect(declarationSchema.safeParse(item(2.5, "KG")).success).toBe(true);
+  });
+});

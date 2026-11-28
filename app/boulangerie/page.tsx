@@ -6,6 +6,8 @@ import { STOP_STATUS_LABELS, type CategoryCode, type UnitCode } from "@/lib/doma
 import { formatKg } from "@/lib/domain/conversion";
 import { DeclarationForm } from "./declaration-form";
 import { Alert } from "@/components/ui/alert";
+import { STOP_REASONS } from "@/lib/domain/types";
+import { formatEuros } from "@/lib/domain/pricing";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ce soir" };
@@ -13,7 +15,7 @@ export const metadata = { title: "Ce soir" };
 export default async function BakeryTonight() {
   const user = await requireBakery();
   const day = parisDay();
-  const [bakery, decls, usual, locked, stop] = await Promise.all([
+  const [bakery, decls, usual, locked, stop, closure] = await Promise.all([
     prisma.bakery.findUniqueOrThrow({ where: { id: user.bakeryId } }),
     todayDeclarations(user.bakeryId, day),
     usualQuantities(user.bakeryId, day),
@@ -22,6 +24,7 @@ export default async function BakeryTonight() {
       where: { bakeryId: user.bakeryId, route: { date: dayToDate(day) } },
       include: { collections: true },
     }),
+    prisma.bakeryClosure.findUnique({ where: { bakeryId_date: { bakeryId: user.bakeryId, date: dayToDate(day) } } }),
   ]);
 
   const current =
@@ -37,7 +40,18 @@ export default async function BakeryTonight() {
 
   return (
     <div className="space-y-6">
-      {closedToday && !current && (
+      {closure && (
+        <Alert variant="info">
+          Fermeture exceptionnelle indiquée aujourd&apos;hui{closure.reason ? ` (${closure.reason})` : ""} : pas de passage du collecteur.{" "}
+          <a className="underline" href="/boulangerie/fermetures">Modifier</a>
+        </Alert>
+      )}
+      {locked && !closure && (
+        <p className="text-sm text-soft">
+          Une erreur dans votre déclaration ? <a className="font-semibold text-ink underline" href="/boulangerie/signaler?type=correction">Demander une correction</a> : l&apos;administration la valide selon l&apos;avancement de la tournée.
+        </p>
+      )}
+      {closedToday && !current && !closure && (
         <Alert variant="info">Votre boutique est indiquée fermée aujourd&apos;hui. Vous pouvez quand même déclarer si besoin.</Alert>
       )}
       <DeclarationForm
@@ -53,8 +67,10 @@ export default async function BakeryTonight() {
       {stop && (
         <Alert variant={stop.status === "COLLECTE" ? "success" : "info"}>
           Collecte du jour : <strong>{STOP_STATUS_LABELS[stop.status]}</strong>
-          {stop.status === "COLLECTE" &&
-            ` — ${formatKg(stop.collections.reduce((s, c) => s + c.actualWeightKg, 0))} pesés. Merci !`}
+          {(stop.status === "COLLECTE" || stop.status === "PARTIEL") &&
+            ` — ${formatKg(Math.round(stop.collections.reduce((s, c) => s + c.actualWeightKg, 0) * 10) / 10)} pesés (poids réel).`}
+          {stop.reason && ` Motif : ${STOP_REASONS[stop.reason] ?? stop.reason}.`}
+          {stop.cashReceivedCents !== null && ` Espèces remises : ${formatEuros(stop.cashReceivedCents)}.`}
           {stop.status === "A_FAIRE" && ` — vous êtes l'arrêt n° ${stop.order} de la tournée.`}
         </Alert>
       )}

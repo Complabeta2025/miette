@@ -8,14 +8,15 @@ import { IssueForm } from "./issue-form";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Signaler un problème" };
 
-export default async function ReportPage() {
+export default async function ReportPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const sp = await searchParams;
   const user = await requireBakery();
   const issues = await prisma.issue.findMany({ where: { bakeryId: user.bakeryId }, orderBy: { createdAt: "desc" }, take: 5 });
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-16 lg:space-y-0">
       <div className="space-y-6">
         <h1 className="text-2xl font-bold">Signaler un problème</h1>
-        <IssueForm />
+        <IssueForm defaultType={sp.type === "correction" ? "CORRECTION_DECLARATION" : "COLLECTEUR_ABSENT"} />
       </div>
       {issues.length > 0 && (
         <section>

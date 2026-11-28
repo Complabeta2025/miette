@@ -93,12 +93,13 @@ export async function declarationStatus(day: string) {
   const bakeries = await prisma.bakery.findMany({
     where: { active: true },
     orderBy: { name: "asc" },
-    include: { declarations: { where: { date: dayToDate(day) } } },
+    include: { declarations: { where: { date: dayToDate(day) } }, closures: { where: { date: dayToDate(day) } } },
   });
   return bakeries.map((b) => ({
     id: b.id,
     name: b.name,
-    closed: b.closedDays.includes(dayToDate(day).getUTCDay()),
+    closed: b.closedDays.includes(dayToDate(day).getUTCDay()) || b.closures.length > 0,
+    exceptionalClosure: b.closures[0]?.reason ?? (b.closures.length > 0 ? "" : null),
     status: b.declarations.length === 0 ? ("MANQUANTE" as const) : b.declarations.some((d) => d.nothingToDeclare) ? ("RIEN" as const) : ("DECLAREE" as const),
     kg: Math.round(b.declarations.reduce((s, d) => s + d.estimatedKg, 0) * 10) / 10,
   }));

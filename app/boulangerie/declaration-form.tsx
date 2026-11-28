@@ -74,6 +74,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
   const [editing, setEditing] = useState(current === null);
   const [items, setItems] = useState<Partial<Record<CategoryCode, Item>>>(current?.items ?? {});
   const [cur, setCur] = useState(0);
+  const [draft, setDraft] = useState<string | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [priceText, setPriceText] = useState<Partial<Record<CategoryCode, string>>>(() =>
@@ -152,15 +153,27 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
   function go(i: number, d: number) {
     if (i === cur) return;
     dir.current = d;
+    setDraft(null);
     setCur(i);
   }
   function bump(d: number) {
     dir.current = d;
+    setDraft(null);
     setItems((p) => {
       const it = p[cat] ?? defaultItem(cat);
       const qty = Math.max(step(it.unit), Math.round((it.qty + d * step(it.unit)) * 10) / 10);
       return { ...p, [cat]: { ...it, qty } };
     });
+  }
+  /** Saisie au clavier : pièces en nombre entier, kilos au dixième */
+  function typeQty(raw: string) {
+    const unit = (items[cat] ?? defaultItem(cat)).unit;
+    const clean = unit === "PIECES" ? raw.replace(/\D/g, "") : raw.replace(/[^\d,.]/g, "");
+    setDraft(clean);
+    const v = Number(clean.replace(",", "."));
+    if (clean === "" || !Number.isFinite(v) || v <= 0) return;
+    const qty = unit === "PIECES" ? Math.round(v) : Math.round(v * 10) / 10;
+    setItems((p) => ({ ...p, [cat]: { ...(p[cat] ?? defaultItem(cat)), qty: Math.min(qty, 500) } }));
   }
   function toggle() {
     setItems((p) => {
@@ -325,7 +338,15 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
       <div className="mt-5 flex items-center gap-3">
         <div className={cn("flex h-16 w-[72px] shrink-0 flex-col items-center justify-center overflow-hidden rounded-[14px] transition-colors duration-500", included ? "bg-chip text-chip-ink" : "bg-stone-100 text-soft")}>
           <span ref={chip} className="flex flex-col items-center" aria-live="polite">
-            <output className="text-2xl font-extrabold leading-none tracking-tight">{fmtNum(shown.qty)}</output>
+            <input
+              aria-label={`Quantité de ${visual.label} (${unitLabel(shown.unit, 2)})`}
+              inputMode={shown.unit === "PIECES" ? "numeric" : "decimal"}
+              value={draft ?? fmtNum(shown.qty)}
+              onChange={(e) => typeQty(e.target.value)}
+              onFocus={(e) => e.currentTarget.select()}
+              onBlur={() => setDraft(null)}
+              className="w-16 bg-transparent text-center text-2xl font-extrabold leading-none tracking-tight outline-none"
+            />
             <span className="mt-1 text-[10px] font-semibold">{unitLabel(shown.unit, shown.qty)}</span>
           </span>
         </div>
@@ -451,7 +472,7 @@ export function DeclarationForm({ weekdayLabel, cutoff, locked, usual, current }
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm font-bold text-ink">{selected.length}</span>
         </button>
         <button type="button" disabled={pending} onClick={() => send(true)} className="block w-full text-center text-sm font-medium text-soft hover:text-ink disabled:opacity-40">
-          Rien à déclarer aujourd’hui
+          Rien à remettre aujourd’hui
         </button>
         {current && (
           <button type="button" onClick={() => setEditing(false)} className="block w-full text-center text-xs text-mute hover:text-ink">

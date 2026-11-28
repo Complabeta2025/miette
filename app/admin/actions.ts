@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { appendAudit, audit } from "@/lib/audit";
 import { requireRole } from "@/lib/session";
 import { bakerySchema, collectorSchema, destinationSchema, formToObject, settingsSchema, userSchema } from "@/lib/validation/admin";
+import { applyCorrection, DeclarationError } from "@/lib/services/declarations";
 import { cancelStop, generateRoutes, moveStop, PlanError, RouteLockedError, validateRoute } from "@/lib/services/routes";
 import type { FormResult } from "@/components/admin/action-form";
 import { CATEGORIES } from "@/lib/domain/types";
@@ -244,6 +245,24 @@ export async function validateRouteAction(_p: FormResult | null, fd: FormData): 
   }
   revalidatePath("/admin/tournees");
   return { ok: true, message: "Plan validé." };
+}
+
+export async function applyCorrectionAction(_p: FormResult | null, fd: FormData): Promise<FormResult> {
+  const admin = await requireRole("ADMIN");
+  const quantities: Partial<Record<(typeof CATEGORIES)[number], number>> = {};
+  for (const c of CATEGORIES) {
+    const v = fd.get(`qty-${c}`);
+    if (v !== null && String(v).trim() !== "") quantities[c] = Number(String(v).replace(",", "."));
+  }
+  try {
+    await applyCorrection({ issueId: String(fd.get("id")), adminId: admin.id, quantities });
+  } catch (e) {
+    if (e instanceof DeclarationError) return fail(e.message);
+    throw e;
+  }
+  revalidatePath("/admin/signalements");
+  revalidatePath("/admin/tournees");
+  return { ok: true, message: "Correction appliquée : visible sur la fiche d'arrêt et dans le journal." };
 }
 
 // ---------- Affectation des destinations ----------

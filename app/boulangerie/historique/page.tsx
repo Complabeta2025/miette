@@ -1,3 +1,5 @@
+import { CATEGORY_LABELS, STOP_REASONS, STOP_STATUS_LABELS } from "@/lib/domain/types";
+import { formatEuros } from "@/lib/domain/pricing";
 import { forecastEnabled } from "@/lib/features";
 import { requireBakery } from "@/lib/session";
 import { bakeryHistory } from "@/lib/services/bakery-stats";
@@ -85,15 +87,29 @@ export default async function HistoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>14 derniers jours</CardTitle>
+          <CardTitle>14 derniers jours (volumes déclarés et pesés)</CardTitle>
         </CardHeader>
         <CardContent>
           <ul className="divide-y divide-stone-100">
             {h.recent.map((r) => (
-              <li key={r.day} className="flex justify-between py-2 text-sm">
+              <li key={r.day} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
                 <span className="inline-block first-letter:uppercase">{formatDayLong(r.day)}</span>
-                <span className="font-semibold">
-                  {r.nothing ? "Rien à déclarer" : `${formatKg(r.declared)} déclarés · ${formatKg(r.collected)} collectés`}
+                <span className="text-right">
+                  <span className="font-semibold">
+                    {r.closed
+                      ? "Fermeture exceptionnelle"
+                      : r.nothing
+                        ? "Rien à remettre"
+                        : `${formatKg(Math.round(r.declared * 10) / 10)} déclarés · ${formatKg(Math.round(r.collected * 10) / 10)} pesés`}
+                  </span>
+                  {r.stopStatus && r.stopStatus !== "A_FAIRE" && (
+                    <span className="block text-xs text-soft">
+                      {STOP_STATUS_LABELS[r.stopStatus]}
+                      {r.categories.length > 0 && ` · ${r.categories.map((c) => CATEGORY_LABELS[c]).join(", ")}`}
+                      {r.reason && ` · ${STOP_REASONS[r.reason] ?? r.reason}`}
+                      {r.cashReceivedCents !== null && ` · espèces reçues ${formatEuros(r.cashReceivedCents)}`}
+                    </span>
+                  )}
                 </span>
               </li>
             ))}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { fillCashIfSale, login } from "./helpers";
 
 test("mode hors ligne : saisie d'un enlèvement sans réseau puis synchronisation", async ({ page, context }) => {
   await login(page, "collecteur@miette.test");
@@ -26,6 +26,7 @@ test("mode hors ligne : saisie d'un enlèvement sans réseau puis synchronisatio
   await page.getByRole("radio", { name: "Collecté" }).click();
   await page.locator("input[id^=w-]").first().fill("5");
   await page.getByRole("radio", { name: "Conforme", exact: true }).click();
+  await fillCashIfSale(page);
   await page.getByRole("button", { name: "Valider l'arrêt" }).click();
   await expect(page.getByText(/Pas de réseau : enlèvement gardé sur le téléphone/)).toBeVisible();
 

@@ -20,3 +20,12 @@ export async function openDeclarations(email: string) {
   const u = await db.user.findUniqueOrThrow({ where: { email } });
   await db.bakery.update({ where: { id: u.bakeryId! }, data: { declarationCutoff: "23:59" } });
 }
+
+/** Si l'arrêt comporte une vente, saisit les espèces remises égales au montant dû affiché */
+export async function fillCashIfSale(page: Page) {
+  const cash = page.getByLabel("Espèces effectivement remises (€)");
+  if (!(await cash.isVisible())) return;
+  const text = await page.getByText(/Dû sur les quantités prises/).innerText();
+  const due = text.replace(/.*:\s*/, "").replace(/[^\d,]/g, "");
+  await cash.fill(due);
+}

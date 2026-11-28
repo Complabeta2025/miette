@@ -29,7 +29,7 @@ test("parcours boulangerie : déclarer, modifier, historique, signaler", async (
 
   // Modification : rien à déclarer
   await page.getByRole("button", { name: "Modifier ma déclaration" }).click();
-  await page.getByRole("button", { name: "Rien à déclarer aujourd’hui" }).click();
+  await page.getByRole("button", { name: "Rien à remettre aujourd’hui" }).click();
   await expect(page.getByText("Rien à collecter aujourd’hui.", { exact: true })).toBeVisible();
 
   // Historique

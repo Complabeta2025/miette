@@ -13,7 +13,10 @@ export async function sendDueReminders(now = new Date()) {
   const settings = await getSettings();
   const bakeries = await prisma.bakery.findMany({
     where: { active: true },
-    include: { declarations: { where: { date: dayToDate(day) }, select: { id: true } } },
+    include: {
+      declarations: { where: { date: dayToDate(day) }, select: { id: true } },
+      closures: { where: { date: dayToDate(day) }, select: { id: true } },
+    },
   });
   const sent: string[] = [];
   for (const b of bakeries) {
@@ -26,7 +29,7 @@ export async function sendDueReminders(now = new Date()) {
       reminderMinutes: settings.reminderMinutesBefore,
       now,
       declared: b.declarations.length > 0,
-      closedToday: b.closedDays.includes(weekday),
+      closedToday: b.closedDays.includes(weekday) || b.closures.length > 0,
       alreadySent,
     });
     if (!due || !b.email) continue;

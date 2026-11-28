@@ -14,6 +14,7 @@ export default async function BakeryLayout({ children }: { children: React.React
         { href: "/boulangerie", label: "Ce soir" },
         ...(forecastEnabled() ? [{ href: "/boulangerie/prevision", label: "Prévision" }] : []),
         { href: "/boulangerie/historique", label: "Historique" },
+        { href: "/boulangerie/fermetures", label: "Fermetures" },
         { href: "/boulangerie/signaler", label: "Signaler un problème" },
       ]}
     >

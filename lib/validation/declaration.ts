@@ -10,6 +10,10 @@ export const declarationItemSchema = z
     /** Prix unitaire en centimes (par kg ou par pièce), obligatoire en cas de vente */
     unitPriceCents: z.number().int().min(1).max(100_000).nullable().default(null),
   })
+  .refine((i) => i.unit !== "PIECES" || Number.isInteger(i.qty), {
+    message: "Les pièces se comptent en nombre entier.",
+    path: ["qty"],
+  })
   .refine((i) => i.mode === "DON" || i.unitPriceCents !== null, {
     message: "Indiquez un prix pour les invendus vendus.",
     path: ["unitPriceCents"],
@@ -30,7 +34,7 @@ export const declarationSchema = z.discriminatedUnion("nothing", [
 export type DeclarationInput = z.infer<typeof declarationSchema>;
 
 export const issueSchema = z.object({
-  type: z.enum(["COLLECTEUR_ABSENT", "QUANTITE_ERRONEE", "AUTRE"]),
+  type: z.enum(["COLLECTEUR_ABSENT", "QUANTITE_ERRONEE", "CORRECTION_DECLARATION", "AUTRE"]),
   message: z.string().trim().min(3, "Décrivez le problème en quelques mots").max(1000),
 });
 

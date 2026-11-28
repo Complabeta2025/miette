@@ -59,6 +59,7 @@ enum StopStatus {
 enum IssueType {
   COLLECTEUR_ABSENT
   QUANTITE_ERRONEE
+  CORRECTION_DECLARATION
   AUTRE
 }
 
@@ -131,6 +132,7 @@ model Bakery {
   stops             PickupStop[]
   issues            Issue[]
   forecasts         Forecast[]
+  closures          BakeryClosure[]
 }
 
 model Collector {
@@ -320,6 +322,19 @@ model Forecast {
   /// Erreur moyenne constatée au moment de la prévision (rétro-test)
   maeKg       Float?
   model       String
+  createdAt   DateTime @default(now())
+
+  @@unique([bakeryId, date])
+}
+
+/// Fermeture exceptionnelle d'une boutique (en plus des jours de fermeture hebdomadaires)
+model BakeryClosure {
+  id          String   @id @default(cuid())
+  bakeryId    String
+  bakery      Bakery   @relation(fields: [bakeryId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  reason      String?
+  createdById String?
   createdAt   DateTime @default(now())
 
   @@unique([bakeryId, date])

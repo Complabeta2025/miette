@@ -68,6 +68,7 @@ export const ROUTE_STATUS_LABELS = {
 export const ISSUE_TYPE_LABELS = {
   COLLECTEUR_ABSENT: "Collecteur absent",
   QUANTITE_ERRONEE: "Quantité erronée",
+  CORRECTION_DECLARATION: "Correction après l'heure limite",
   AUTRE: "Autre problème",
 } as const;
 
